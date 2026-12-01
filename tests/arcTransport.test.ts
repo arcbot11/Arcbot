@@ -138,6 +138,14 @@ describe("Arc RPC failover", () => {
     await expect(f.client.sendRawTransaction({ serializedTransaction: "0x02" })).rejects.toThrow();
     expect(f.calls.some(c => c.url === readOnly)).toBe(false);
   });
+  it("does not interpret a read-only provider's missing historical receipt as evidence",async()=>{
+    const f=fixture((url,method)=>{
+      if(url!==readOnly)throw Error('offline');
+      if(method==='eth_getTransactionReceipt')return new Response(JSON.stringify({result:null}));
+    });
+    await expect(f.client.getTransactionReceipt({hash:hash as `0x${string}`})).rejects.toThrow();
+    expect(f.calls.some(c=>c.url===readOnly)).toBe(false);
+  });
   it("selects a healthy backup before the sole broadcast attempt", async () => {
     const f = fixture((url, method) => { if (url === primary) throw new Error("offline"); if (method === "eth_sendRawTransaction") return hash; });
     expect(await f.client.sendRawTransaction({ serializedTransaction: "0x02" })).toBe(hash);

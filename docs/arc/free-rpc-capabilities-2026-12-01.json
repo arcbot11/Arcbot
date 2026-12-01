@@ -1,0 +1,392 @@
+{
+  "checkedAt": "2026-12-01T15:05:40.793Z",
+  "readOnly": true,
+  "checkpoint": {
+    "number": "0x1416f19",
+    "hash": "0xdba68d53cfd9677309247a79359fe7d01599447d69f84f69a958bc179a6cdf07"
+  },
+  "results": [
+    {
+      "provider": "circle",
+      "url": "https://rpc.mainnet.arc.io",
+      "roles": [
+        "read",
+        "broadcast",
+        "receipt"
+      ],
+      "rows": [
+        {
+          "label": "chain",
+          "method": "eth_chainId",
+          "http": 200,
+          "ok": true,
+          "ms": 306
+        },
+        {
+          "label": "checkpoint",
+          "method": "eth_getBlockByNumber",
+          "http": 200,
+          "ok": true,
+          "ms": 176
+        },
+        {
+          "label": "head",
+          "method": "eth_getBlockByNumber",
+          "http": 200,
+          "ok": true,
+          "ms": 81,
+          "block": "0x2088626",
+          "hash": "0x95cd173c14dd62570b956c2c348dc65d86e143f77fa7fdb697b82ba362b56008"
+        },
+        {
+          "label": "balance",
+          "method": "eth_getBalance",
+          "http": 200,
+          "ok": true,
+          "ms": 76
+        },
+        {
+          "label": "nonce",
+          "method": "eth_getTransactionCount",
+          "http": 200,
+          "ok": true,
+          "ms": 81
+        },
+        {
+          "label": "code",
+          "method": "eth_getCode",
+          "http": 200,
+          "ok": true,
+          "ms": 98
+        },
+        {
+          "label": "token read",
+          "method": "eth_call",
+          "http": 200,
+          "ok": true,
+          "ms": 75
+        },
+        {
+          "label": "simulation",
+          "method": "eth_call",
+          "http": 200,
+          "ok": true,
+          "ms": 76
+        },
+        {
+          "label": "estimate gas",
+          "method": "eth_estimateGas",
+          "http": 200,
+          "ok": true,
+          "ms": 74
+        },
+        {
+          "label": "fees",
+          "method": "eth_feeHistory",
+          "http": 200,
+          "ok": true,
+          "ms": 73
+        },
+        {
+          "label": "receipt",
+          "method": "eth_getTransactionReceipt",
+          "http": 200,
+          "ok": true,
+          "ms": 78
+        },
+        {
+          "label": "transaction",
+          "method": "eth_getTransactionByHash",
+          "http": 200,
+          "ok": true,
+          "ms": 73
+        },
+        {
+          "label": "logs",
+          "method": "eth_getLogs",
+          "http": 200,
+          "ok": true,
+          "ms": 9162
+        },
+        {
+          "label": "trace call",
+          "method": "trace_call",
+          "http": 200,
+          "ok": false,
+          "ms": 73,
+          "errorCode": -32601
+        },
+        {
+          "label": "debug trace",
+          "method": "debug_traceCall",
+          "http": 200,
+          "ok": false,
+          "ms": 86,
+          "errorCode": -32601
+        },
+        {
+          "label": "invalid broadcast rejected",
+          "method": "eth_sendRawTransaction",
+          "http": 200,
+          "ok": true,
+          "ms": 75,
+          "errorCode": -32602
+        }
+      ]
+    },
+    {
+      "provider": "drpc",
+      "url": "https://rpc.drpc.mainnet.arc.io",
+      "roles": [
+        "read",
+        "broadcast",
+        "receipt"
+      ],
+      "rows": [
+        {
+          "label": "chain",
+          "method": "eth_chainId",
+          "http": 200,
+          "ok": true,
+          "ms": 409
+        },
+        {
+          "label": "checkpoint",
+          "method": "eth_getBlockByNumber",
+          "http": 200,
+          "ok": true,
+          "ms": 109
+        },
+        {
+          "label": "head",
+          "method": "eth_getBlockByNumber",
+          "http": 200,
+          "ok": true,
+          "ms": 118,
+          "block": "0x2088627",
+          "hash": "0x98edeed381e3a6fe00bbc0d6645934e399292eab70f341a33739d76ac944da8a"
+        },
+        {
+          "label": "balance",
+          "method": "eth_getBalance",
+          "http": 200,
+          "ok": true,
+          "ms": 140
+        },
+        {
+          "label": "nonce",
+          "method": "eth_getTransactionCount",
+          "http": 200,
+          "ok": true,
+          "ms": 175
+        },
+        {
+          "label": "code",
+          "method": "eth_getCode",
+          "http": 200,
+          "ok": true,
+          "ms": 120
+        },
+        {
+          "label": "token read",
+          "method": "eth_call",
+          "http": 200,
+          "ok": true,
+          "ms": 105
+        },
+        {
+          "label": "simulation",
+          "method": "eth_call",
+          "http": 200,
+          "ok": true,
+          "ms": 105
+        },
+        {
+          "label": "estimate gas",
+          "method": "eth_estimateGas",
+          "http": 200,
+          "ok": true,
+          "ms": 89
+        },
+        {
+          "label": "fees",
+          "method": "eth_feeHistory",
+          "http": 200,
+          "ok": true,
+          "ms": 129
+        },
+        {
+          "label": "receipt",
+          "method": "eth_getTransactionReceipt",
+          "http": 200,
+          "ok": true,
+          "ms": 9307
+        },
+        {
+          "label": "transaction",
+          "method": "eth_getTransactionByHash",
+          "http": 200,
+          "ok": true,
+          "ms": 72
+        },
+        {
+          "label": "logs",
+          "method": "eth_getLogs",
+          "http": 200,
+          "ok": true,
+          "ms": 140
+        },
+        {
+          "label": "trace call",
+          "method": "trace_call",
+          "http": 400,
+          "ok": false,
+          "ms": 81,
+          "errorCode": -32601
+        },
+        {
+          "label": "debug trace",
+          "method": "debug_traceCall",
+          "http": 400,
+          "ok": false,
+          "ms": 85,
+          "errorCode": -32601
+        },
+        {
+          "label": "invalid broadcast rejected",
+          "method": "eth_sendRawTransaction",
+          "http": 200,
+          "ok": true,
+          "ms": 559,
+          "errorCode": -32600
+        }
+      ]
+    },
+    {
+      "provider": "blockdaemon",
+      "url": "https://rpc.blockdaemon.mainnet.arc.io",
+      "roles": [
+        "read-only"
+      ],
+      "rows": [
+        {
+          "label": "chain",
+          "method": "eth_chainId",
+          "http": 200,
+          "ok": true,
+          "ms": 637
+        },
+        {
+          "label": "checkpoint",
+          "method": "eth_getBlockByNumber",
+          "http": 200,
+          "ok": true,
+          "ms": 136
+        },
+        {
+          "label": "head",
+          "method": "eth_getBlockByNumber",
+          "http": 200,
+          "ok": true,
+          "ms": 118,
+          "block": "0x2088627",
+          "hash": "0x98edeed381e3a6fe00bbc0d6645934e399292eab70f341a33739d76ac944da8a"
+        },
+        {
+          "label": "balance",
+          "method": "eth_getBalance",
+          "http": 200,
+          "ok": true,
+          "ms": 128
+        },
+        {
+          "label": "nonce",
+          "method": "eth_getTransactionCount",
+          "http": 200,
+          "ok": true,
+          "ms": 120
+        },
+        {
+          "label": "code",
+          "method": "eth_getCode",
+          "http": 200,
+          "ok": true,
+          "ms": 119
+        },
+        {
+          "label": "token read",
+          "method": "eth_call",
+          "http": 200,
+          "ok": true,
+          "ms": 123
+        },
+        {
+          "label": "simulation",
+          "method": "eth_call",
+          "http": 200,
+          "ok": true,
+          "ms": 120
+        },
+        {
+          "label": "estimate gas",
+          "method": "eth_estimateGas",
+          "http": 200,
+          "ok": true,
+          "ms": 122
+        },
+        {
+          "label": "fees",
+          "method": "eth_feeHistory",
+          "http": 200,
+          "ok": true,
+          "ms": 9311
+        },
+        {
+          "label": "receipt",
+          "method": "eth_getTransactionReceipt",
+          "http": 200,
+          "ok": false,
+          "ms": 128
+        },
+        {
+          "label": "transaction",
+          "method": "eth_getTransactionByHash",
+          "http": 200,
+          "ok": false,
+          "ms": 124
+        },
+        {
+          "label": "logs",
+          "method": "eth_getLogs",
+          "http": 200,
+          "ok": true,
+          "ms": 127
+        },
+        {
+          "label": "trace call",
+          "method": "trace_call",
+          "http": 403,
+          "ok": false,
+          "ms": 124,
+          "errorCode": -32003
+        },
+        {
+          "label": "debug trace",
+          "method": "debug_traceCall",
+          "http": 403,
+          "ok": false,
+          "ms": 118,
+          "errorCode": -32003
+        },
+        {
+          "label": "invalid broadcast rejected",
+          "method": "eth_sendRawTransaction",
+          "http": 200,
+          "ok": true,
+          "ms": 183,
+          "errorCode": -32602
+        }
+      ]
+    }
+  ]
+}

@@ -1,3 +1,5 @@
+import { ARC_PUBLIC_RPC_BATCH_SIZE, ARC_PUBLIC_RPC_SPACING_MS } from './rpc-providers';
+
 export const RPC_SLOT_MS = 50;
 export const RPC_SLOT_LATE_MS = 1000;
 export const RPC_QUEUE_MS = 1000;
@@ -18,4 +20,15 @@ export function reserveRpcBatch(nextAt: number, now: number) {
     return {at, expiresAt: at + RPC_SLOT_LATE_MS};
   });
   return {slots, retryAfterMs: 0, nextAt: first.at + slots.length * RPC_SLOT_MS};
+}
+
+/** Independent public-provider buckets; legacy reservations remain compatible. */
+export function reservePublicRpcBatch(nextAt: number, now: number) {
+  const first = Math.max(nextAt, now);
+  if (first > now + RPC_QUEUE_MS) return { slots: [], retryAfterMs: 100, nextAt };
+  const slots = Array.from({ length: ARC_PUBLIC_RPC_BATCH_SIZE }, (_, index) => {
+    const at = first + index * ARC_PUBLIC_RPC_SPACING_MS;
+    return { at, expiresAt: at + RPC_SLOT_LATE_MS };
+  });
+  return { slots, retryAfterMs: 0, nextAt: first + slots.length * ARC_PUBLIC_RPC_SPACING_MS };
 }

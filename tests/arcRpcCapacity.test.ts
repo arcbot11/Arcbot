@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {reserveRpcSlot,reserveRpcBatch,RPC_SLOT_LATE_MS} from '../lib/arc/rpc-capacity';
+import {reserveRpcSlot,reserveRpcBatch,reservePublicRpcBatch,RPC_SLOT_LATE_MS} from '../lib/arc/rpc-capacity';
 it('shares one staggered budget between concurrent estimates and transaction stages',()=>{
  let next=0;const starts:number[]=[];
  for(let index=0;index<20;index++){
@@ -24,4 +24,10 @@ it('bounds queueing and does not reserve slots on rejected admission',()=>{
 });
 it('does not accumulate a burst allowance while idle',()=>{
  expect(reserveRpcSlot(10000,60000)).toEqual({at:60000,expiresAt:61000,retryAfterMs:0,nextAt:60050});
+});
+it('reserves bounded nonoverlapping public batches at five starts per second',()=>{
+ const first=reservePublicRpcBatch(0,10000),second=reservePublicRpcBatch(first.nextAt,10000);
+ expect(first.slots.map(s=>s.at)).toEqual([10000,10200,10400,10600]);
+ expect(second.slots.map(s=>s.at)).toEqual([10800,11000,11200,11400]);
+ expect(reservePublicRpcBatch(second.nextAt,10000).slots).toEqual([]);
 });

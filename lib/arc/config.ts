@@ -1,6 +1,7 @@
 import { ARC_GAS_POLICY } from "../project-config";
 import { defineChain, type Hex } from "viem";
 import { z } from "zod";
+import { ARC_PUBLIC_RPC_URLS, quickNodeEndpoint } from './rpc-providers';
 
 export const ARC_CHAIN_ID = 5042 as const;
 export const ARC_USDC = "0x3600000000000000000000000000000000000000" as const;
@@ -8,7 +9,8 @@ const uint = z.string().regex(/^(0|[1-9][0-9]*)$/).transform(BigInt);
 const rpcUrl = z.string().url().refine((value) => {
   const url = new URL(value);
   return url.protocol === "https:" && !url.username && !url.password;
-}, "Arc RPC must be an explicit HTTPS endpoint without embedded user credentials");
+}, "Arc RPC must be an explicit HTTPS endpoint without embedded user credentials")
+  .refine(value => !quickNodeEndpoint(value), 'QuickNode has been removed from the Arc RPC pool');
 const configuration = z.object({
   rpcUrl,
   rpcFallbackUrls: z.array(rpcUrl).default([]),
@@ -40,14 +42,18 @@ export function arcConfigFromEnv(env: Record<string, string | undefined> = proce
   // returned this block/hash on 2026-09-15; the public RPC rejects the old height.
   const legacy = env.ARC_CHECKPOINT_NUMBER === '18456078' &&
     env.ARC_CHECKPOINT_HASH.toLowerCase() === '0xdd5a48032af8571d6a262f39e5cde7e6b91625aaa4330289f03e5a346dd3c358';
-  const fallback = env.ARC_RPC_FALLBACK_URLS === undefined ? ['https://rpc.mainnet.arc.io'] :
+  const fallback = env.ARC_RPC_FALLBACK_URLS === undefined ? [...ARC_PUBLIC_RPC_URLS.slice(0, 2)] :
     env.ARC_RPC_FALLBACK_URLS.split(',').map(url=>url.trim()).filter(Boolean);
+  // Blockdaemon's public endpoint passed state reads but returned null for a
+  // known historical receipt. Keep it out of write/receipt provider pools.
+  const readOnly = env.ARC_READ_ONLY_RPC_URLS === undefined ? [ARC_PUBLIC_RPC_URLS[2]] :
+    env.ARC_READ_ONLY_RPC_URLS.split(',').map(url=>url.trim()).filter(Boolean);
   const drpc=env.ARC_DRPC_HTTP_URL?.trim();
   if(drpc&&!/(^|\.)drpc\.(org|live)$/.test(new URL(drpc).hostname))throw Error('Use an official dRPC HTTPS endpoint.');
   const reads=[...new Set([...(drpc?[drpc]:[]),env.ARC_MAINNET_RPC_URL,...fallback])];
   return arcConfig({ rpcUrl: env.ARC_MAINNET_RPC_URL,
     rpcFallbackUrls: [...new Set([...(drpc?[drpc]:[]),...fallback])].filter(url=>url!==env.ARC_MAINNET_RPC_URL),
-    readOnlyRpcUrls: [],
+    readOnlyRpcUrls: [...new Set(readOnly)].filter(url => url !== env.ARC_MAINNET_RPC_URL && !fallback.includes(url) && url !== drpc),
     quoteRpcUrls: reads,
     executionRpcUrls: reads,
     receiptRpcUrls: reads,

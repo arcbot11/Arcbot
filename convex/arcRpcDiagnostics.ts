@@ -1,5 +1,30 @@
 import { internalAction } from "./_generated/server";
 import { encodeFunctionData, parseAbi } from "viem";
+import { arcConfigFromEnv } from '../lib/arc/config';
+import { createArcRpc, checkArcRpc } from '../lib/arc/rpc';
+import { publicArcRpcProvider, quickNodeEndpoint } from '../lib/arc/rpc-providers';
+
+// Admin-only deployment smoke test. Exercises the real public-provider limiter
+// and production transport without accessing signing credentials or submitting.
+export const probePublicPool = internalAction({ args: {}, handler: async () => {
+  const config = arcConfigFromEnv();
+  const rpc = createArcRpc(config);
+  const head = await checkArcRpc(rpc, config);
+  const token = '0x3600000000000000000000000000000000000000';
+  const owner = '0x7d613c6316ede9d257f3bf512777cb4ea4a6bee4';
+  const [decimals, balance, fees] = await Promise.all([
+    rpc.decimals(token, head.number), rpc.balance(owner, head.number), rpc.fees(),
+  ]);
+  const all = [config.rpcUrl, ...config.rpcFallbackUrls, ...config.readOnlyRpcUrls];
+  return { checkedAt: new Date().toISOString(), chainId: 5042,
+    block: head.number.toString(), blockHash: head.hash,
+    primary: publicArcRpcProvider(config.rpcUrl) ?? 'custom',
+    writeFallbacks: config.rpcFallbackUrls.map(url => publicArcRpcProvider(url) ?? 'custom'),
+    readOnlyFallbacks: config.readOnlyRpcUrls.map(url => publicArcRpcProvider(url) ?? 'custom'),
+    quickNodeConfigured: all.some(quickNodeEndpoint), usdcDecimals: decimals,
+    balanceRead: balance >= 0n, feeRead: fees.maxFeePerGas > 0n,
+  };
+}});
 
 // Admin-only, fixed destinations and methods. Never signs or submits a valid transaction.
 export const probe = internalAction({

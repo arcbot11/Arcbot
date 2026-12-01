@@ -1,6 +1,6 @@
 import { custom } from "viem";
 import type { ArcConfig } from "./config";
-import { paceArcRpc, quickNodeEndpoint, retryAfterMs } from "./rpc-pacing";
+import { paceArcRpc, retryAfterMs } from "./rpc-pacing";
 import {roleEndpoints,rpcRole} from './rpc-role';
 import { traceRead, traceReadOutput, TraceReadError, type TraceRead } from "./trace-call";
 
@@ -65,7 +65,7 @@ function createArcTransport(config: ArcConfig, traceFallback: boolean) {
       response = await fetch(url, { method: "POST", headers,redirect:"error",
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(12000) });
       // Retry only reads. Never retry a broadcast with an uncertain outcome.
-      if(response.status===429&&quickNodeEndpoint(url)&&method!=="eth_sendRawTransaction"){
+      if(response.status===429&&method!=="eth_sendRawTransaction"){
         await new Promise(resolve=>setTimeout(resolve,retryAfterMs(response.headers.get("retry-after"))));
         await admit();
         response=await fetch(url,{method:"POST",headers,redirect:"error",body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:AbortSignal.timeout(12000)});

@@ -9,7 +9,8 @@ const env={ARC_MAINNET_RPC_URL:primary,ARC_DRPC_HTTP_URL:drpc,ARC_DRPC_API_KEY:'
 afterEach(()=>{clearArcTransportCache();clearArcRpcPacing();vi.unstubAllGlobals();});
 it('prioritizes dRPC for reads, preparation and receipts, retaining primary-first broadcast',()=>{
  const c=arcConfigFromEnv(env);
- for(const role of ['quote','execution','receipt'] as const)expect(roleEndpoints(c,role,'eth_call')).toEqual([drpc,primary,fallback]);
+ for(const role of ['quote','execution'] as const)expect(roleEndpoints(c,role,'eth_call')).toEqual([drpc,primary,fallback,'https://rpc.blockdaemon.mainnet.arc.io']);
+ expect(roleEndpoints(c,'receipt','eth_getTransactionReceipt')).toEqual([drpc,primary,fallback]);
  expect(roleEndpoints(c,'broadcast','eth_sendRawTransaction')).toEqual([primary,drpc,fallback]);
 });
 it('rejects an unrelated endpoint before attaching a dRPC key',()=>{

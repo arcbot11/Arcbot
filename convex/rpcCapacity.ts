@@ -1,6 +1,6 @@
 import {mutation} from './_generated/server';
 import {v} from 'convex/values';
-import {reserveRpcSlot, reserveRpcBatch} from '../lib/arc/rpc-capacity';
+import {reserveRpcSlot, reserveRpcBatch, reservePublicRpcBatch} from '../lib/arc/rpc-capacity';
 
 export const reserve=mutation({args:{secret:v.string()},handler:async(ctx,args)=>{
   if(!process.env.OTC_SERVICE_SECRET||args.secret!==process.env.OTC_SERVICE_SECRET)throw Error('Unauthorized.');
@@ -22,6 +22,19 @@ export const reserveBatch=mutation({args:{secret:v.string()},handler:async(ctx,a
   const row=await ctx.db.query('rpcCapacity').withIndex('by_key',q=>q.eq('key',key)).unique();
   const serverNow=Date.now();
   const batch=reserveRpcBatch(row?.nextAt??0,serverNow);
+  if(!batch.retryAfterMs){
+    if(row)await ctx.db.patch(row._id,{nextAt:batch.nextAt});
+    else await ctx.db.insert('rpcCapacity',{key,nextAt:batch.nextAt});
+  }
+  return {...batch,serverNow};
+}});
+
+export const reservePublicBatch=mutation({args:{secret:v.string(),provider:v.union(v.literal('circle'),v.literal('drpc'),v.literal('blockdaemon'))},handler:async(ctx,args)=>{
+  if(!process.env.OTC_SERVICE_SECRET||args.secret!==process.env.OTC_SERVICE_SECRET)throw Error('Unauthorized.');
+  const key=`arc-public-${args.provider}`;
+  const row=await ctx.db.query('rpcCapacity').withIndex('by_key',q=>q.eq('key',key)).unique();
+  const serverNow=Date.now();
+  const batch=reservePublicRpcBatch(row?.nextAt??0,serverNow);
   if(!batch.retryAfterMs){
     if(row)await ctx.db.patch(row._id,{nextAt:batch.nextAt});
     else await ctx.db.insert('rpcCapacity',{key,nextAt:batch.nextAt});
