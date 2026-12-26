@@ -1,0 +1,22 @@
+{
+  "checkedAt": "2026-12-26T18:58:51.219Z",
+  "commit": "71481dd06159da51e6032747d8b93e44e220518b",
+  "requestId": "1b82b357-eaed-4c44-9761-8734b8919d98",
+  "token": "0xd5a93F69CE67DB135c450322254db95aF5F887A7",
+  "hash": "0x2ee68588ff761fd95a745c9fe72fed84694820f25f21b2d5e4dda6ba6aed42f6",
+  "metadataStatus": "published",
+  "pinnedImage": "ipfs://bafkreifwxnkilqkyarhv3kmgufnv5vfs2ebwryoiv7cleecue2qhjpnas4",
+  "gasUSDC": "0.289371675",
+  "quoteSpent": "20000",
+  "seedQuoteSpent": "10000",
+  "developerLock": {
+    "amount": "1955836978077018273679",
+    "beneficiary": "0x7d381D70e3Cc6532Fd5546e5439bC3D5CeCD28DC",
+    "count": 6,
+    "firstUnlock": "1800903463",
+    "id": "18",
+    "interval": 2592000
+  },
+  "response": "Launched Argos Integration Check (ARGO9CHECK). 50% of opening-buy tokens locked. First release 2027-01-25 UTC; 6 releases every 30 days. Lock #18; beneficiary: your Argos Bot wallet.\n\nToken: https://argus.world/token/0xd5a93F69CE67DB135c450322254db95aF5F887A7",
+  "xPublished": false
+}

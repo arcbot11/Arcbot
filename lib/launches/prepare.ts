@@ -192,9 +192,10 @@ export async function prepareLaunch(options: {
     : "Not enough USDC for the dev buy and gas.");
   if (!same((await rpc.block(head.number)).hash, head.hash)) throw new LaunchError("BLOCK_CHANGED", "Arc block changed. Prepare again.");
   if(options.now===undefined && Date.now()-Number(head.timestamp)*1000>config.maxHeadAgeSeconds*1000)throw new LaunchError("STALE_SIMULATION","Network checks took too long. Prepare again for a fresh simulation.");
+  const createdAt = options.now ?? Date.now();
   return { version: 1, executionEnabled: false, fingerprint: launchFingerprint(identity, input), creator: getAddress(identity.address), portal: LAUNCH_PORTAL,
     tokenSalt, hookSalt: mined.salt, predictedToken, predictedHook, predictedSplitter, hookInitCodeHash, rewardConfig,
-    block: head.number.toString(), blockHash: head.hash, nonce, createdAt: options.now ?? Date.now(), expiresAt: (options.now ?? Date.now()) + LAUNCH_PREVIEW_MS, quote, ...(options.image ? {image: options.image} : {}),
+    block: head.number.toString(), blockHash: head.hash, nonce, createdAt, expiresAt: createdAt + LAUNCH_PREVIEW_MS, quote, ...(options.image ? {image: options.image} : {}),
     status: setup ? "needs_setup" : "simulated", steps, devBuyWei: devBuyWei.toString(), availableWei: available.toString(),
     ...(setup ? {setupFundingWei:(devBuyWei+fundingGas).toString()} : {}),
     gasWei: setup ? null : gasWei.toString(), requiredWei: setup ? null : (devBuyWei + gasWei).toString(),

@@ -103,9 +103,13 @@ export const savePreview = mutation({ args: { ...args, revision: v.number(), pre
   const p = JSON.parse(a.previewJson) as { fingerprint: Hex; creator: string; tokenSalt: string; executionEnabled: boolean; createdAt: number; expiresAt: number; status: string };
   if (p.fingerprint !== row.fingerprint || p.creator !== row.address || p.tokenSalt !== row.tokenSalt || p.executionEnabled !== false
     || !["simulated", "needs_setup"].includes(p.status) || !Number.isSafeInteger(p.createdAt) || !Number.isSafeInteger(p.expiresAt)
-    || p.createdAt > now || p.expiresAt <= now || p.expiresAt > p.createdAt + LAUNCH_PREVIEW_MS)
+    || p.createdAt > now + 2000 || p.expiresAt <= now || p.expiresAt <= p.createdAt || p.expiresAt > p.createdAt + LAUNCH_PREVIEW_MS)
     throw Error("Launch preview does not match this draft.");
-  await ctx.db.patch(row._id, { previewJson: a.previewJson, revision: row.revision + 1, status: "prepared", updatedAt: now, prepareToken: undefined, preparingUntil: undefined });
+  // Independent application/backend clocks can differ slightly. Never extend the
+  // thirty-second review window when accepting a bounded future timestamp.
+  p.createdAt = Math.min(p.createdAt, now);
+  p.expiresAt = Math.min(p.expiresAt, p.createdAt + LAUNCH_PREVIEW_MS);
+  await ctx.db.patch(row._id, { previewJson: JSON.stringify(p), revision: row.revision + 1, status: "prepared", updatedAt: now, prepareToken: undefined, preparingUntil: undefined });
   return publicDraft((await ctx.db.get(row._id))!);
 } });
 export const cancel = mutation({ args, handler: async (ctx, a) => {

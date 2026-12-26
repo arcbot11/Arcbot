@@ -95,6 +95,27 @@ it("allows only one concurrent preparation and rejects an unowned lease", async 
   await f.call(drafts.endPreparation, { prepareToken: lease.prepareToken });
   expect(f.tables.launchDrafts[0].prepareToken).toBeUndefined();
 });
+it("accepts small cross-host clock skew without extending the review window",async()=>{
+ const now=Date.now();vi.spyOn(Date,'now').mockReturnValue(now);
+ try{
+  const f=fixture(),draft=await f.create(),{prepareToken}=await f.call(drafts.beginPreparation);
+  const p={fingerprint:draft.fingerprint,creator:address,tokenSalt:draft.tokenSalt,executionEnabled:false,createdAt:now+1000,expiresAt:now+31000,status:'simulated'};
+  const saved=await f.call(drafts.savePreview,{revision:1,prepareToken,previewJson:JSON.stringify(p)});
+  expect(saved.preview).toMatchObject({createdAt:now,expiresAt:now+30000});
+ }finally{vi.restoreAllMocks();}
+});
+it.each(['future','duration','inverted'])("rejects unsafe preview timing: %s",async reason=>{
+ const now=Date.now();vi.spyOn(Date,'now').mockReturnValue(now);
+ try{
+  const f=fixture(),draft=await f.create(),{prepareToken}=await f.call(drafts.beginPreparation);
+  const p={fingerprint:draft.fingerprint,creator:address,tokenSalt:draft.tokenSalt,executionEnabled:false,createdAt:now,expiresAt:now+30000,status:'simulated'};
+  if(reason==='future'){p.createdAt=now+2001;p.expiresAt=p.createdAt+30000;}
+  if(reason==='duration')p.expiresAt+=1;
+  if(reason==='inverted'){p.createdAt=now+1000;p.expiresAt=now+999;}
+  await expect(f.call(drafts.savePreview,{revision:1,prepareToken,previewJson:JSON.stringify(p)})).rejects.toThrow('does not match');
+  expect(f.tables.launchDrafts[0].status).toBe('draft');
+ }finally{vi.restoreAllMocks();}
+});
 it("edits preserve the token salt and invalidate a prepared preview", async () => {
   const f = fixture(), first = await f.create();
   f.tables.launchDrafts[0].previewJson = JSON.stringify({ old: true });

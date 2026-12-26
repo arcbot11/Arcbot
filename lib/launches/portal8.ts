@@ -125,9 +125,10 @@ export async function preparePortal8(options:Parameters<typeof prepareLaunch>[0]
  if(available<nativeBuy+fundingGas)throw new LaunchError('BALANCE',LAUNCH_FUNDING_MESSAGE);
  if((await rpc.block(head.number)).hash!==head.hash)throw new LaunchError('BLOCK_CHANGED','Block changed.');
  if(options.now===undefined&&Date.now()-Number(head.timestamp)*1000>config.maxHeadAgeSeconds*1000)throw new LaunchError('STALE_SIMULATION','Network checks took too long. Prepare again.');
+ const createdAt=options.now??Date.now();
  return {version:1,executionEnabled:false,portal:PORTAL8,creator:getAddress(identity.address),fingerprint:launchFingerprint(identity,input),tokenSalt:options.tokenSalt,hookSalt:salt,
   predictedToken:zeroAddress,predictedHook:candidate.hook,predictedSplitter:candidate.escrow,hookInitCodeHash:hash,rewardConfig:zeroAddress,quote,portalEconomics,
-  block:String(head.number),blockHash:head.hash,nonce,createdAt:options.now??Date.now(),expiresAt:(options.now??Date.now())+LAUNCH_PREVIEW_MS,
+  block:String(head.number),blockHash:head.hash,nonce,createdAt,expiresAt:createdAt+LAUNCH_PREVIEW_MS,
   status:setup?'needs_setup':'simulated',steps,devBuyWei:String(nativeBuy),availableWei:String(available),gasWei:setup?null:String(gasWei),requiredWei:setup?null:String(nativeBuy+gasWei),
   ...(setup?{setupFundingWei:String(nativeBuy+fundingGas)}:{}),...(options.image?{image:options.image}:{}),maxFeePerGas:String(fees.maxFeePerGas),maxPriorityFeePerGas:String(fees.maxPriorityFeePerGas)};
 }
