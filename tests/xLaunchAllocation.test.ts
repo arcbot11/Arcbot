@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
-import { decodeFunctionData, toHex } from "viem";
+import { decodeFunctionData, toHex, zeroHash } from "viem";
 import { normalizeLaunchFeeOptions, parseWalletCommand, type WalletCommand } from "../convex/walletCommands";
 import { parameterExtractorPrompt } from "../convex/xWalletIntent";
 import { launchInputFromXCommand } from "../lib/launches/x-input";
-import { encodeLaunch } from "../lib/launches/prepare";
-import { portalAbi } from "../lib/launches/contracts";
+import { encodePortal9Launch, portal9Abi } from "../lib/launches/portal9";
+import {LAUNCH_PAIRS} from '../lib/launches/x-pair';
 import { LAUNCH_EXECUTION_ENABLED } from "../lib/launches/policy";
 const base: Extract<WalletCommand, {kind:"launch"}> = { kind: "launch", launchMode:"argus", name:"Example", symbol:"EX", devBuy:{amount:"25",unit:"usd"} };
 const image = "https://pbs.twimg.com/media/example.jpg";
@@ -36,11 +36,14 @@ it("ignores invented model splits and legacy fee recipient flags", () => {
     allocation:{creatorBps:0,burnBps:10000,dividendBps:0,liquidityBps:0}},"launch Example ticker EX allocation: half creator half holders");
   expect(result).toMatchObject({allocation:{creatorBps:5000,burnBps:0,dividendBps:5000,liquidityBps:0},feeRecipient:undefined,holderFeeSharing:undefined,selfBurnBps:undefined});
 });
-it("carries the grounded allocation into actual Portal 6 calldata with fixed taxes", () => {
+it("carries the grounded allocation into Portal 9 calldata with a single creator wallet", () => {
   const text="launch Example ticker EX allocation: half creator half holders dev buy $25";
   const input=launchInputFromXCommand(base,text,image);
-  const decoded=decodeFunctionData({abi:portalAbi,data:encodeLaunch(input,toHex(1,{size:32}),toHex(2,{size:32}))});
-  expect(decoded.args?.[0]).toMatchObject({creatorBps:5000,dividendBps:5000,burnBps:0,liquidityBps:0,buyTaxBps:100,sellTaxBps:100,devBuyQuote:25_000_000n});
+  const creator='0x1111111111111111111111111111111111111111';
+  const quote={symbol:'USDC' as const,address:LAUNCH_PAIRS.USDC.address,decimals:6,start:'2500000000',bond:'45000000000',devBuy:'25000000',block:'1'};
+  const terms={partsSalt:zeroHash,termsHash:zeroHash,seed:'10000',maxSeed:'10500',launchFee:'0',priceUsd:'1000000000000000000',treasuryBps:3000,deadline:'9999999999',minTokensOut:'1'};
+  const decoded=decodeFunctionData({abi:portal9Abi,data:encodePortal9Launch(input,creator,toHex(1,{size:32}),toHex(2,{size:32}),quote,terms)});
+  expect(decoded.args?.[0]).toMatchObject({alloc:[5000,0,5000,0],buyTaxBps:100,sellTaxBps:100,openingBuyQuote:25_000_000n,payout:{mode:0,wallet:creator,split:[]}});
   expect(input.dividendMinimumTokens).toBe("100000");
 });
 it("uses the dedicated X launch extractor and enables reviewed execution", () => {

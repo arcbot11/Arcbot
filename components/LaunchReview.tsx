@@ -25,9 +25,12 @@ export function LaunchReview({ input, wallet, walletLabel, preview, expired = fa
     <dl className={styles.facts}>
       <div><dt>Paired asset</dt><dd>{input.pairToken}</dd></div>
       <div><dt>Reward currency</dt><dd>{input.pairToken}</dd></div>
-      <div><dt>Buy tax</dt><dd>1%</dd></div><div><dt>Sell tax</dt><dd>1%</dd></div>
+      <div><dt>Buy tax</dt><dd>{input.buyTaxBps/100}%</dd></div><div><dt>Sell tax</dt><dd>{input.sellTaxBps/100}%</dd></div>
       <div><dt>Supply</dt><dd>1,000,000,000 {input.symbol}</dd></div>
-      <div><dt>Initial creator buy</dt><dd>{input.pairToken==="USDC"?`${displayUsdc(input.devBuyUSDC)} USDC`:preview?.quote?`${formatUnits(BigInt(preview.quote.devBuy),preview.quote.decimals)} ${input.pairToken} (${displayUsdc(input.devBuyUSDC)} USD reference)`: `${displayUsdc(input.devBuyUSDC)} USD value in ${input.pairToken}`}</dd></div>
+      <div><dt>Initial creator buy</dt><dd>{input.supplyBuyBps?`${input.supplyBuyBps/100}% of total supply; maximum $${input.devBuyUSDC}${preview?.quote?`; quoted spend ${formatUnits(BigInt(preview.quote.devBuy),preview.quote.decimals)} ${input.pairToken}`:''}`:input.pairToken==="USDC"?`${displayUsdc(input.devBuyUSDC)} USDC`:preview?.quote?`${formatUnits(BigInt(preview.quote.devBuy),preview.quote.decimals)} ${input.pairToken} (${displayUsdc(input.devBuyUSDC)} USD reference)`: `${displayUsdc(input.devBuyUSDC)} USD value in ${input.pairToken}`}</dd></div>
+      {input.portalVersion===9&&<><div><dt>Seed buy and burn</dt><dd>Approximately $0.01, separate from your opening buy</dd></div><div><dt>Launch fee</dt><dd>{preview?.portal9?`${formatUnits(BigInt(preview.portal9.launchFee),6)} USDC`:'Checked during preparation'}</dd></div></>}
+      {input.devLock&&<div><dt>Developer lock</dt><dd>{input.devLock.lockBps/100}% of opening-buy tokens; first unlock after {input.devLock.firstUnlockAfter/86400} days{input.devLock.count>1?`, ${input.devLock.count} releases every ${input.devLock.interval/86400} days; final release after ${(input.devLock.firstUnlockAfter+input.devLock.interval*(input.devLock.count-1))/86400} days`:''}. Irreversible. Fixed beneficiary: your Argos Bot wallet. Locked tokens earn no dividends.</dd></div>}
+      {!!input.snipeList?.length&&<div><dt>Snipe exemptions</dt><dd>{input.snipeList.map(a=><code className={styles.address} key={a}>{a}</code>)} These wallets bypass the launch snipe restriction.</dd></div>}
       {input.dividendBps > 0 && <div><dt>Dividend eligibility</dt><dd>{legacy?`100,000 ${input.symbol}`:'Eligible circulating holders'}</dd></div>}
     </dl>
     <p className={styles.hint}>Maximum total setup and launch gas: 0.5 USDC.</p>
@@ -46,15 +49,15 @@ export function LaunchReview({ input, wallet, walletLabel, preview, expired = fa
         <div><dt>Total funding required</dt><dd>{preview.requiredWei === null ? "Pending setup simulation" : `${formatUnits(BigInt(preview.requiredWei), 18)} USDC`}</dd></div>
         {preview.status === "needs_setup" && preview.setupFundingWei && <div><dt>USDC needed before setup</dt><dd>{formatUnits(BigInt(preview.setupFundingWei),18)} USDC</dd></div>}
       </dl>
-      <ol>{preview.steps.map(step => <li key={step.kind}>
-        {step.kind === "rewards" ? "Configure holder rewards" : step.kind === "approval" ? `Approve creator-buy ${input.pairToken}` : "Create token and pool"}
+      <ol>{preview.steps.map((step,index) => <li key={`${step.kind}-${index}`}>
+        {step.kind === "rewards" ? "Configure holder rewards" : step.kind === "approval" ? 'Approve the shown launch funding' : "Create token and pool"}
       </li>)}</ol>
-      {preview.status === "needs_setup" && <p>Setup calls were checked. The launch still needs simulation after setup.</p>}
+      {preview.status === "needs_setup" && <p>{preview.portal9?.fundingMode==='usdc-authorization'?'Launch terms and funding were checked. After authorization, the signed USDC funding and launch are simulated together before one transaction is sent.':'Setup calls were checked. The launch still needs simulation after setup.'}</p>}
       {preview.status === "needs_setup" && preview.setupFundingWei && <p className={styles.hint}>Includes a launch gas buffer. Only actual transaction fees are spent.</p>}
       {legacy?<><p className={styles.hint}>Predicted token address</p><code className={styles.address}>{preview.predictedToken}</code>
       <p className={styles.hint}>No token has been deployed at this predicted address by this preparation.</p></>:<p className={styles.hint}>The token address will be verified from the completed launch receipt.</p>}
     </div> : <p className={styles.hint}>{expired ? "Simulation expired. Prepare again for current network checks." : "Save and prepare to check funding and simulate."}</p>}
-    {input.devBuyUSDC !== "0" && <p className={styles.hint}>{legacy?'The creator buy is price-limited. Any unspent amount is refunded by the launch contract.':'The opening buy spends the specified amount. The launch reverts if it would cross the bonding threshold.'}</p>}
+    {input.devBuyUSDC !== "0" && <p className={styles.hint}>{input.supplyBuyBps?'The quoted purchase must deliver at least the requested supply percentage within your maximum spend.':legacy?'The creator buy is price-limited. Any unspent amount is refunded by the launch contract.':'The opening buy spends the specified amount. The launch reverts if it would cross the bonding threshold.'}</p>}
     <p className={styles.hint}>{LAUNCH_EXECUTION_ENABLED
       ? "Confirm launch authorizes the setup transactions and token deployment shown here. Preparation alone does not send transactions."
       : "Preparation only. No transaction will be signed or sent."}</p>

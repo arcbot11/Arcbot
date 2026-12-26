@@ -38,10 +38,10 @@ it.each(['wallet','x','github'] as const)('encodes immutable %s assignment and a
  expect(launchNativeSpend({to:PORTAL8,data})).toBe(4500000000000000000n);
  expect(launchFingerprint({owner:'1',address:creator},input)).not.toBe(launchFingerprint({owner:'1',address:creator},parseLaunchInput(fields)));
 });
-it('requires the grounded assignment to match the saved identity',()=>{
+it('rejects external assignments for new Portal 9 requests while saved Portal 8 encoding stays supported',()=>{
  const command={kind:'launch' as const,launchMode:'argus' as const,...fields,feeDestination:{platform:'x' as const,address:creator,userId:'123',recipient:'@alice'}};
- expect(()=>launchInputFromXCommand(command,'launch Cat CAT; assign to @bob',fields.imageURI)).toThrow('not been resolved');
- expect(launchInputFromXCommand(command,'launch Cat CAT; assign to @alice',fields.imageURI).feeDestination?.userId).toBe('123');
+ expect(()=>launchInputFromXCommand(command,'launch Cat CAT; assign to @bob',fields.imageURI)).toThrow('Creator fees');
+ expect(()=>launchInputFromXCommand(command,'launch Cat CAT; assign to @alice',fields.imageURI)).toThrow('Creator fees');
 });
 function fixture(){
  const now=Date.now(),blockHash=toHex(1,{size:32}),abi=[...portal8Abi,...portal8ReadAbi,...approvalAbi];

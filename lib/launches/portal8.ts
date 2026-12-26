@@ -40,6 +40,7 @@ export async function verifyPortal8(rpc:Pick<LaunchReadRpc,'code'|'call'>,block:
 }
 export function encodePortal8Launch(input:LaunchInput,creator:Address,salt:Hex,quote:LaunchQuote):Hex {
  const p=parseLaunchInput(input);assertLaunchQuote(p.pairToken,parseUnits(p.devBuyUSDC,6),quote);
+ if(p.portalVersion===9||p.devLock)throw new LaunchError('PORTAL_CHANGED','Portal 9 inputs cannot be encoded as Portal 8.');
  const recipient=p.feeDestination;
  return encodeFunctionData({abi:portal8Abi,functionName:'launch',args:[{
   name:p.name,symbol:p.symbol,totalSupply:10n**27n,buyTaxBps:p.buyTaxBps,sellTaxBps:p.sellTaxBps,
@@ -61,6 +62,7 @@ export function portal8Candidate(creator:Address,salt:Hex,template:Hex,escrowHas
 }
 export async function preparePortal8(options:Parameters<typeof prepareLaunch>[0]):Promise<LaunchPreview>{
  const {rpc,config,identity}=options,input=parseLaunchInput(options.input);
+ if(input.portalVersion===9||input.devLock)throw new LaunchError('PORTAL_CHANGED','Portal 9 inputs cannot use Portal 8.');
  if(options.reservedWei<0n||!/^0x[0-9a-f]{64}$/i.test(options.tokenSalt))throw new LaunchError('INVALID_INPUT','Invalid launch preparation terms.');
  if(options.activeTransaction)throw new LaunchError('WALLET_BUSY','A wallet transaction is pending.');
  let head=await checkArcRpc(rpc,config,options.now);await verifyPortal8(rpc,head.number);

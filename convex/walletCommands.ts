@@ -14,6 +14,8 @@ import { parseFeeUpgradePhrase } from "../lib/fee-upgrade-command";
 import { parseCreatorBurnCommand, launchCreatorBurnOption } from "../lib/creator-burn-command";
 import { TOP_FIVE_SLIPPAGE_BPS } from "../lib/top-five-recovery";
 import { stripDirectLaunchImageInstruction } from "../lib/x-launch-image-policy";
+import {launchBuyAndLock} from '../lib/launches/x-dev-lock';
+import {launchAdvancedFunding,launchSnipeSettings} from '../lib/launches/x-settings';
 
 export type AmountUnit = "eth" | "usd" | "token" | "percent";
 export const BUY_BURN_MISSING_TOKEN = "Specify the token to buy and burn. Example: buy $20 of ARGOS and burn.";
@@ -240,6 +242,12 @@ function textOutsideQuotedContent(text: string) {
 
 /** An unqualified final spend in a launch refers to that launch, not another asset. */
 export function trailingLaunchBuy(text: string) {
+  try{const funding=launchAdvancedFunding(launchSnipeSettings(text).source);if(funding)return {...funding,unit:'usd' as const};}catch{return undefined;}
+  if(/\bbuy\s+and\s+lock\b/i.test(text)){
+    // Operation discovery must not throw on malformed commands. Admission gives
+    // the precise lock error before any executable launch can be extracted.
+    try{const lock=launchBuyAndLock(text);if(lock)return {index:lock.index,end:lock.end,amount:lock.amount,unit:'usd' as const};}catch{return undefined;}
+  }
   const operative = textOutsideQuotedContent(text);
   const match = /\b(?:and\s+)?(?:please\s+)?(?:buy(?:\s*back)?|purchase)\s+(?:\$([0-9][0-9,]*(?:\.[0-9]+)?|\.[0-9]+)(?:\s+USDC?)?|([0-9][0-9,]*(?:\.[0-9]+)?|\.[0-9]+)\s+ETH|([0-9][0-9,]*(?:\.[0-9]+)?|\.[0-9]+)\s+USDC)(?:\s+worth)?(?:\s+of\s+(?:it|this\s+token|the\s+new\s+token))?(?:\s+please)?[\s.!?,;]*(?:@TheArgosBot[\s.!?,;]*)?$/i.exec(operative);
   if (!match || /\b(?:dev|developer|initial)\s*$/i.test(operative.slice(0, match.index))) return undefined;
@@ -259,10 +267,11 @@ export function launchFeeOptionsFromText(text: string) {
 export function normalizeLaunchFeeOptions(command: WalletCommand, text: string): WalletCommand {
   if (command.kind !== "launch") return command;
   const feeRecipient = launchFeeRecipientFromXText(text);
+  const lock=launchAdvancedFunding(launchSnipeSettings(text).source)??launchBuyAndLock(text);
   // Ignore model-supplied splits and legacy redirection flags. Derive all four
   // shares from the original post; unspecified rewards belong to its creator.
   const allocation = launchAllocationFromXText(withoutLaunchFeeAssignment(text));
-  return { ...command, allocation, pairToken: launchPairFromXText(text), feeRecipient, holderFeeSharing: undefined, selfBurnBps: undefined };
+  return { ...command,...(lock?{devBuy:{amount:lock.amount,unit:'usd' as const}}:{}), allocation, pairToken: launchPairFromXText(text), feeRecipient, holderFeeSharing: undefined, selfBurnBps: undefined };
 }
 
 export function normalizeXUrl(value: string) {

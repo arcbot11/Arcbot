@@ -1,4 +1,5 @@
 import { assertPortal8Claim, portal8ClaimAmounts } from '../launches/portal8-claims';
+import {assertPortal9Claim,portal9ClaimAmounts} from '../launches/portal9-claims';
 import {FeeClaimError,verifyCreatorToken,assertClaimCall,claimedAmounts} from "../launches/fees";
 import {staleUnsigned} from "./unsigned-recovery";
 import {operationDiagnostic} from '../operation-diagnostics';
@@ -260,10 +261,13 @@ async function advanceTransactionAttempt(id:string,receiptOnly:boolean,lease?:st
         if(error instanceof FeeClaimError)throw new WalletChangeError('claim_entitlement_changed');
         throw error; // Provider uncertainty must remain recoverable.
       });
-      if(record.creatorClaim.portal8){
+      if(record.creatorClaim.portal9){
+        if(JSON.stringify(launch.portal9)!==JSON.stringify(record.creatorClaim.portal9)||launch.splitter.toLowerCase()!==record.creatorClaim.splitter.toLowerCase())throw new WalletChangeError('claim_entitlement_changed');
+        assertPortal9Claim(launch.splitter,tx);
+      }else if(record.creatorClaim.portal8){
         if(JSON.stringify(launch.portal8)!==JSON.stringify(record.creatorClaim.portal8)||launch.splitter.toLowerCase()!==record.creatorClaim.splitter.toLowerCase())throw new WalletChangeError('claim_entitlement_changed');
         assertPortal8Claim(launch.splitter,tx);
-      }else {if(launch.portal8)throw new WalletChangeError('claim_entitlement_changed');assertClaimCall(record.wallet,launch.splitter,tx);}
+      }else {if(launch.portal8||launch.portal9)throw new WalletChangeError('claim_entitlement_changed');assertClaimCall(record.wallet,launch.splitter,tx);}
       }
       await recheckUnsignedCall(()=>chainClient(5042).call({account:getAddress(record.wallet),to:tx.to,data:tx.data,value:0n}));
     }
@@ -307,7 +311,10 @@ async function advanceTransactionAttempt(id:string,receiptOnly:boolean,lease?:st
       }else if(record.creatorClaim.reward){
         (await import("../launches/reward-call")).assertRewardCall(record.creatorClaim.splitter,record.creatorClaim.reward,tx);
       }else{
-      if(record.creatorClaim.portal8){
+      if(record.creatorClaim.portal9){
+        assertPortal9Claim(record.creatorClaim.splitter,tx);
+        settlement.claims=portal9ClaimAmounts(record.wallet,record.creatorClaim.splitter,record.creatorClaim.portal9,receipt.logs);
+      }else if(record.creatorClaim.portal8){
         assertPortal8Claim(record.creatorClaim.splitter,tx);
         settlement.claims=portal8ClaimAmounts(record.wallet,record.creatorClaim.splitter,record.creatorClaim.portal8,receipt.logs);
       }else{

@@ -1,4 +1,5 @@
 import { verifyPortal8Claim, type Portal8Claim } from './portal8-claims';
+import {verifyPortal9Claim,type Portal9Claim} from './portal9-claims';
 import { decodeFunctionResult, decodeFunctionData, encodeFunctionData, parseAbi, parseEventLogs, zeroAddress, type Address, type Hex } from "viem";
 import type { ArcRpc } from "../arc/rpc";
 import { quotedLaunchAbi } from "../arc/argus-discovery";
@@ -17,10 +18,11 @@ export const feeAbi = parseAbi([
 const implementations = ["0x6c8f50b8895d5a22c97e611b8f9678a09d045b16", "0xd9578dd861b2fe59675c2c4b09b026fcb0df37fc"];
 const same = (a:string,b:string) => a.toLowerCase() === b.toLowerCase();
 export class FeeClaimError extends Error {}
-export type CreatorFeeToken = {token:Address;portal:Address;splitter:Address;quote:Address;portal8?:Portal8Claim};
+export type CreatorFeeToken = {token:Address;portal:Address;splitter:Address;quote:Address;portal8?:Portal8Claim;portal9?:Portal9Claim};
 /** API metadata is only a discovery hint. Authority comes from the launch record and deployed clone. */
 export async function verifyCreatorToken(wallet:Address, token:Address, rpc:ArcRpc, block:bigint):Promise<CreatorFeeToken> {
   let readFailure:unknown;
+  try{const modern=await verifyPortal9Claim(wallet,token,rpc,block);if(modern)return modern;}catch(error){if(error instanceof FeeClaimError)throw error;readFailure=error;}
   for (const [index,portal] of [PORTAL6,PORTAL7].entries()) {
     let data:Hex;
     try{data=await rpc.call({from:zeroAddress,to:portal,data:encodeFunctionData({abi:quotedLaunchAbi,functionName:"launches",args:[token]}),value:0n},block);}catch(error){readFailure=error;continue;}

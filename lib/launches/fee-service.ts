@@ -1,4 +1,5 @@
 import { portal8ReadAbi, read8 } from './portal8';
+import {read9,portal9Abis} from './portal9';
 import {launchRegistryRows} from "./registry-pages";
 import { createHash } from "node:crypto";
 import { decodeFunctionResult, encodeFunctionData, getAddress, type Address } from "viem";
@@ -38,6 +39,13 @@ export async function creatorTokens(wallet:Address,diagnostics?:{incomplete?:boo
 export async function prepareCreatorClaim(wallet:Address,token:Address) {
   const config=arcConfigFromEnv(),rpc=createArcRpc(config),head=await checkArcRpc(rpc,config);
   const launch=await verifyCreatorToken(wallet,token,rpc,head.number);
+  if(launch.portal9){
+    const epoch=await read9<bigint>(rpc,head.number,launch.splitter,portal9Abis.Escrow,'currentEpoch');
+    const [payee,,owed]=await read9<readonly[Address,number,bigint]>(rpc,head.number,launch.splitter,portal9Abis.Escrow,'legOwed',[epoch,0n]);
+    if(payee.toLowerCase()!==wallet.toLowerCase()||owed===0n)throw new FeeClaimError('No credited fees to claim for this token.');
+    const p=await prepareCall(5042,{from:wallet,to:launch.splitter,value:0n,data:encodeFunctionData({abi:portal9Abis.Escrow,functionName:'claimCreator',args:[]})});
+    return {...p,leg:'claim' as const,creatorClaim:{token,splitter:launch.splitter,portal9:launch.portal9}};
+  }
   if(launch.portal8){
     if(await read8<bigint>(rpc,head.number,launch.splitter,portal8ReadAbi,'owedCreator')===0n)throw new FeeClaimError('No credited fees to claim for this token.');
     const p=await prepareCall(5042,{from:wallet,to:launch.splitter,value:0n,data:encodeFunctionData({abi:portal8ReadAbi,functionName:'claimCreator'})});

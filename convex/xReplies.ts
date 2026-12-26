@@ -1879,6 +1879,7 @@ export const retryInteraction = internalAction({
             : intent.command.kind === "launch"
               ? intent.command.feeRecipient
               : undefined;
+        if(intent.command.kind==='launch'&&recipient)throw new Error('Creator fees go to your own Argos Bot wallet. External recipients and multiwallet payouts are not supported for new launches.');
         const feeDestination = intent.command.kind==='launch' && recipient
           ? await resolveLaunchDestination(ctx,postId,recipient,current.interaction.launchFeeDestinationJson) : undefined;
         const recipientAddress =

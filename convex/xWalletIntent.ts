@@ -1,6 +1,9 @@
 import { LAUNCH_EXECUTION_ENABLED, LaunchError } from "../lib/launches/policy";
 import {feeRequest} from "../lib/fee-report/language";
 import { launchPairFromXText } from "../lib/launches/x-pair";
+import {launchBuyAndLock,launchTaxesFromX,withoutLaunchFundingSettings} from '../lib/launches/x-dev-lock';
+import {LAUNCH_SETTINGS_ERROR} from '../lib/launches/x-settings';
+import {launchDescriptionFromX,launchOperativeText} from '../lib/launches/x-source';
 import { launchAllocationFromXText, withoutLaunchAllocation } from "../lib/launches/x-allocation";
 import { X_INTENT_CLASSIFIER_PROMPT, currentXExtractorPrompt } from "../lib/x-intent-prompt";
 import { retiredSocialRequest, retiredSocialKind } from "../lib/retired-social-commands";
@@ -32,6 +35,28 @@ export type AiWorkflowDiagnostics = {
 };
 
 const PERSISTED_HELP_TOPICS = new Set<WalletHelpTopic>(["capabilities", "wallet", "fund", "gas", "balance", "send", "buy_sell", "burn", "launch", "pairs", "fees"]);
+// Rejections must survive the same durable-intent boundary as executable
+// commands. Only reviewed literal messages are admitted, never model prose.
+const PERSISTED_REJECTIONS=new Set([
+  LAUNCH_SETTINGS_ERROR,
+  'Use snipe exempt: 0x...; with up to 25 distinct wallet addresses.',
+  'Specify one positive snipe exemption list.',
+  'Use 1 to 25 distinct wallet addresses for snipe exemptions.',
+  'Snipe exemptions require valid wallet addresses, not handles or names.',
+  'Snipe exemption addresses must be nonzero and distinct.',
+  LAUNCH_TICKER_TOO_LONG,BUY_BURN_MISSING_TOKEN,
+  'Use “buy and lock $100 for 30 days” to lock your launch purchase.',
+  'State one explicit buy-and-lock instruction.',
+  'Specify an amount and duration, for example: buy and lock $100 for 30 days.',
+  'Lock a positive purchase for 7 to 1,825 days. Months mean 30 days; years mean 365 days.',
+  'Specify one purchase amount and one lock duration, without corrections or alternatives.',
+  'Specify one opening purchase, using the buy-and-lock amount.',
+  'Use one fixed lock duration with your own wallet as beneficiary.',
+  'Specify one percentage tax rate per side.',
+  'Buy and sell taxes must be between 1% and 10%.',
+  'Specify one token description.',
+  'Close the quoted description before adding launch settings.',
+]);
 
 function disabledHelpTopic(topic: unknown) { return disabledCreationKind(topic) || topic === "fees" || topic === "pairs"; }
 
@@ -45,7 +70,7 @@ export function decodePersistedXWalletIntent(value: string): XWalletIntent {
   }
   if (parsed.kind === "command") {
     const rejection = parsed.command as { kind?: unknown; reason?: unknown } | undefined;
-    if (rejection?.kind === "unknown" && (rejection.reason === LAUNCH_TICKER_TOO_LONG || rejection.reason === BUY_BURN_MISSING_TOKEN))
+    if (rejection?.kind === "unknown" && typeof rejection.reason==='string'&&PERSISTED_REJECTIONS.has(rejection.reason))
       return { kind: "command", command: { kind: "unknown", reason: rejection.reason } };
     const command = validateStructuredWalletCommand(parsed.command);
     if (command && command.kind !== "unknown") return { kind: "command", command };
@@ -287,7 +312,7 @@ function fieldsAreGrounded(text: string, command: WalletCommand) {
       && (!command.twitter || normalizedUrlIsGrounded(text, command.twitter, "twitter"))
       && (!command.telegram || normalizedUrlIsGrounded(text, command.telegram, "telegram"))
       && (!command.pairToken || (command.pairToken === "USDC" && launchPairFromXText(text) === "USDC") || identifierIsGrounded(text, command.pairToken) || identifierAppearsAsKnownLaunchPair(text, command.pairToken))
-      && (!command.devBuy || amountIsGrounded(text, command.devBuy.amount));
+      && (!command.devBuy || amountIsGrounded(launchOperativeText(text), command.devBuy.amount));
   }
   return true;
 }
@@ -354,7 +379,7 @@ const extractionInstructions: Record<WalletOperation, string> = {
   claim_fees: `Return {"kind":"claim_fees"} with optional "token" only when the user names a specific Argus launch ticker or contract. Direct requests using claim or collect qualify when they name fees or ask for everything. "Claim my fees", "claim my fees for my launch", "claim fees from my launches", "Claim everything available for me", "Claim everything I can claim", and "Collect everything" have no token and request fee-claim discovery. The executor supports one launch per request: when multiple launches exist, ask for a ticker or contract instead of promising a batch claim. "Claim the ARCBOT launch fees" and "collect creator fees for ARCBOT" both use token ARCBOT. Never treat words such as my, the, everything, all, available, fees, creator, launch, launches, token, tokens, ETH, revenue, or rewards as a token.`,
   reassign_fees: `Return {"kind":"reassign_fees","token":"ARCBOT","recipient":"@user"} only for the complete exact forms "Reassign $TICKER fees to RECIPIENT" or "Reassign fees for $TICKER to RECIPIENT". A complete contract may replace TICKER. RECIPIENT must be an X handle, a complete wallet address, or the literal word "holders". Never accept synonyms, missing fields, extra instructions, or an inferred recipient.`,
   upgrade_fees: `Return {"kind":"upgrade_fees","token":"ARCBOT"} when a direct request contains "Upgrade TICKER" or "Upgrade CONTRACT". The ticker may have a leading $, which must be removed. The phrase is case-insensitive and may have conversational text before or after. Take only the identifier immediately following Upgrade; never infer another ticker from elsewhere in the post. Require one complete contract or one ticker, not multiple choices. Quoted examples, negation, hypotheticals, and help questions are not commands.`,
-  launch: `Return {"kind":"launch","launchMode":"argus","name":"token name","symbol":"TICKER"} with explicitly supplied description, website, twitter, telegram, and optional devBuy {"amount":"decimal","unit":"usd"}. Arc launches default to USDC. An omitted dev buy defaults to 4.50 USDC in validation; retain any explicit amount, including zero, so amounts below 4.50 are rejected. Do not add 4.50 to a larger requested buy. Pairing may be USDC, ARGUS, ARCASH, EURC, cirBTC, WETH, or XAUM only. Recognize pair with, paired with, pair against, paired to, pairing, quote asset, and with TOKEN as the pair. Pair selection is verified from the original post; never infer it from the new token ticker or description. Other pairing choices receive Paired asset not supported. Arc launches use 1% buy tax and 1% sell tax. Portal 8 dividends accrue to eligible circulating holders; do not promise the legacy 100,000-token minimum. Name: at most 32 UTF-8 bytes. Ticker: at most 10 uppercase alphanumeric characters; USDC is reserved. Extract only metadata stated in the post; never invent links or an image. Photos are supplied separately by X retrieval. Fee allocation wording is parsed deterministically from the original post into creator, buyback-and-burn, dividends, and liquidity. Do not return feeRecipient, holderFeeSharing, selfBurnBps, allocation, or invented percentages. Users can state "allocation: half creator, half holders", "fee split: spread evenly between creator, burn, holders and liquidity", or "allocation: 20% burn, remainder to creator". Missing allocation defaults to creator. Preserve the allocation clause outside token names and descriptions. A complete, explicit launch command authorizes execution; do not interpret questions or examples as commands.`,
+  launch: `Return {"kind":"launch","launchMode":"argus","name":"token name","symbol":"TICKER"} with explicitly supplied description, website, twitter, telegram, and optional devBuy {"amount":"decimal","unit":"usd"}. Arc launches default to USDC. Portal 9 opening buys are optional and default to zero. Retain explicit amounts. “Buy and lock $100 for 30 days” is the opening buy, not an extra purchase; return devBuy amount 100 USD. Partial locks use buy $100 and lock 50% for 30 days. Installment vesting uses buy $100 and vest 50% in 6 releases every 30 days starting after 30 days. Supply percentage buys require an explicit cap, for example buy 2% of supply max $100; return the cap as devBuy amount 100 USD. Lock, vesting, percentage targets and snipe exemption addresses are parsed from the original post; never invent or alter them, a cap, a duration, or a recipient. Creator fees pay only the creator’s Argos Bot wallet; external fee destinations and multiwallet payouts are unsupported. Portal 9 pair choices are USDC, ARGUS, EURC, cirBTC, XAUM, bUSDC-EURC and bUSDC-ARGUS; admission is checked on chain. Recognize pair with, paired with, pair against, paired to, pairing, quote asset, and with TOKEN as the pair. Pair selection is verified from the original post; never infer it from the new token ticker or description. Other pairing choices receive Paired asset not supported. Portal 9 launches default to 1% buy and sell tax; explicit taxes from 1% to 10% are parsed from the source post. Portal 9 dividends accrue to eligible circulating holders; do not promise the legacy 100,000-token minimum. Name: at most 64 UTF-8 bytes. Ticker: at most 16 uppercase alphanumeric characters; admitted quote symbols are reserved. Extract only metadata stated in the post; never invent links or an image. Photos are supplied separately by X retrieval. Fee allocation wording is parsed deterministically from the original post into creator, buyback-and-burn, dividends, and liquidity. Do not return feeRecipient, holderFeeSharing, selfBurnBps, allocation, or invented percentages. Users can state "allocation: half creator, half holders", "fee split: spread evenly between creator, burn, holders and liquidity", or "allocation: 20% burn, remainder to creator". Missing allocation defaults to creator. Preserve the allocation clause outside token names and descriptions. A complete, explicit launch command authorizes execution; do not interpret questions or examples as commands.`,
 };
 
 const extractionReliabilityGuidance: Partial<Record<WalletOperation, string>> = {
@@ -362,7 +387,7 @@ const extractionReliabilityGuidance: Partial<Record<WalletOperation, string>> = 
   show_balance: `"What's my ETH balance?" asks for current account data and returns show_balance with token ETH. Never derive a ticker from ordinary words such as holding, holdings, wallet, balance, token, or asset.`,
   send: `Imperative give is a transfer synonym. "Give @bob five ARCBOT" returns recipient @bob, amount 5, unit token, and token ARCBOT. Convert number words and fractions such as half, quarter, and three quarters.`,
   buy: `The bot invocation @TheArgosBot is never the purchased token. In "buy $12.50 of SNDK @TheArgosBot", return amount 12.50, unit usd, and token SNDK; ignore both and the bot mention. A complete 0x contract address following "of" is the purchased token and must be preserved exactly.`,
-  launch: `Create NAME ticker SYMBOL is a launch just like Launch NAME ticker SYMBOL. Explicit make, deploy, new-token, token-request, need-a-launch, and need-token-deployed formats use the same fields when a name, ticker, or both are present. The name can precede the ticker, follow a labeled "name", "token name", or "full name", or be a quoted value beside the ticker. Field labels and connectors are syntax, never values: exclude "name:", "for", "with", and similar connectors from name; in "pair asset TSLA", pairToken is TSLA, never ASSET. "Launch ticker ONLY" is valid: name ONLY and symbol ONLY. "Create a token with symbol RR" also has name RR and symbol RR. A missing name is not an error when the launch ticker is explicit. Never combine fields from two separate launch specifications. The bot mention @TheArgosBot is never token social metadata; extract twitter only from an explicitly labeled X or Twitter value. ETH is a valid normal pairToken, so "pair with ETH" returns pairToken ETH. In "pair it with MSFT", it is only a connector and pairToken is MSFT. A dollar sign always makes a developer buy USD even if followed by "of" and the pair asset. Therefore "dev buy $25 of MSFT" is {"amount":"25","unit":"usd"}, while "dev buy 25 MSFT" uses unit pair. Example: "Launch North Window ticker NWND pair it with MSFT dev buy $25 of MSFT X @northwindow" returns name North Window, symbol NWND, pairToken MSFT, USD devBuy 25, and twitter https://x.com/northwindow.`,
+  launch: `Create NAME ticker SYMBOL is a launch just like Launch NAME ticker SYMBOL. The name can precede the ticker, follow a labeled name, or be quoted. A ticker-only command uses that ticker as the name. Never combine two launch specifications. The bot mention is never token social metadata. Only Portal 9 admitted pair choices are supported: USDC, ARGUS, EURC, cirBTC, XAUM, bUSDC-EURC and bUSDC-ARGUS. Opening purchases are stated in USDC or dollars, including on non-USDC pairs. Buy and lock is one opening purchase with one explicit duration and the creator wallet as beneficiary. Do not reinterpret description text, duration corrections, or additional amounts as execution authority. Conflicting or ambiguous instructions must be rejected.`,
 };
 
 export function parameterExtractorPrompt(operation: WalletOperation, hasImage: boolean) {
@@ -423,9 +448,7 @@ function validateExtractedCommand(value: unknown, operation: WalletOperation, te
     const exactName = labeledQuotedName?.[1] || labeledQuotedName?.[2] || launchQuotedName?.[1] || launchQuotedName?.[2] || extractGroundedLaunchName(text);
     if (exactName && !sharedNameTicker) item.name = exactName.trim().replace(/[.,;:]+$/, "");
     if (typeof item.name === "string" && (typeof item.symbol !== "string" || !item.symbol.trim())) item.symbol = tickerFromLaunchName(item.name);
-    const quotedDescriptionMatch = text.match(/\b(?:description|desc)\s*(?:is|=|:)?\s*(?:["“]([^"”]+)["”]|['‘]([^'’]+)['’])/i);
-    const plainDescriptionMatch = text.match(/\b(?:description|desc)\s*(?:is|=|:)?\s*([^\n,;|]+?)(?=\s+(?:pair(?:ing)?(?:\s+asset)?|website|site|x|twitter|telegram|tg|dev(?:eloper)?\s*buy|initial\s+buy)\s*(?:is|=|:)?\b|$)/i);
-    const exactDescription = quotedDescriptionMatch?.[1] || quotedDescriptionMatch?.[2] || plainDescriptionMatch?.[1];
+    const exactDescription = launchDescriptionFromX(text);
     if (exactDescription && !/\bno\s+description\s+(?:needed|required)\b/i.test(text)) item.description = exactDescription.trim().replace(/[.;,]+$/, "");
     const explicitPair = extractGroundedPairToken(text) || text.match(tokenPattern(/\bpairing\s+asset\s*(?:is|=|:)?\s*\$?(0x[a-fA-F0-9]{40}|[A-Za-z][A-Za-z0-9]{0,11})\b/i))?.[1]
       || text.match(tokenPattern(/\bpair\s*(?:is|=|:)\s*\$?(0x[a-fA-F0-9]{40}|[A-Za-z][A-Za-z0-9]{0,11})\b/i))?.[1]
@@ -458,8 +481,7 @@ function validateExtractedCommand(value: unknown, operation: WalletOperation, te
     const twitter = command.twitter || text.match(/\b(?:x(?:\s+link)?|twitter)\s*(?:is|=|:)?\s*(https:\/\/x\.com\/[a-zA-Z0-9_]{1,15})/i)?.[1];
     const quotedNameMatch = text.match(/\b(?:launch|deploy|create)\s+(?:["“]([^"”]+)["”]|['‘]([^'’]+)['’])\s+(?:as|ticker|symbol)\b/i);
     const quotedName = quotedNameMatch?.[1] || quotedNameMatch?.[2];
-    const quotedDescriptionMatch = text.match(/\bdescription\s*(?:is|=|:)?\s*(?:["“]([^"”]+)["”]|['‘]([^'’]+)['’])/i);
-    const quotedDescription = quotedDescriptionMatch?.[1] || quotedDescriptionMatch?.[2];
+    const quotedDescription = launchDescriptionFromX(text);
     const explicitPair = extractGroundedPairToken(text) || text.match(tokenPattern(/\bpairing\s+asset\s*(?:is|=|:)?\s*\$?(0x[a-fA-F0-9]{40}|[a-zA-Z][a-zA-Z0-9]{0,11})\b/i))?.[1]
       || text.match(tokenPattern(/\bpair\s*(?:is|=|:)\s*\$?(0x[a-fA-F0-9]{40}|[a-zA-Z][a-zA-Z0-9]{0,11})\b/i))?.[1]
       || text.match(tokenPattern(/\bpair\s+\$?(?!with\b|it\b|against\b)(0x[a-fA-F0-9]{40}|[a-zA-Z][a-zA-Z0-9]{0,11})\b/i))?.[1]
@@ -813,12 +835,15 @@ function isDirectCapabilitiesRequest(text: string) {
 export function requestedOperations(text: string): WalletOperation[] {
   if (asksWhatIsInMyWallet(text)) return ["show_balance"];
   let operationSource=text;
-  if(creationRequest(text)){try{operationSource=withoutLaunchAllocation(text);}catch{/* Invalid allocations remain visible and are rejected by launch validation. */}}
-  const unquotedText = withoutQuotedContent(operationSource);
+  if(creationRequest(text)){try{operationSource=withoutLaunchFundingSettings(withoutLaunchAllocation(text));}catch{/* Invalid settings remain visible and are rejected by launch validation. */}}
+  // Keep source offsets stable for the exact buy-and-lock span, including when
+  // the name is quoted or an allocation has already been masked.
+  const unquotedText = creationRequest(text)?launchOperativeText(operationSource):operationSource.replace(/["“][^"”]*["”]|['‘][^'’]*['’]/g,value=>' '.repeat(value.length));
   const hasLaunchDirective = creationRequest(unquotedText);
   const launchWorthAllocation = /\b(?:buy|purchase)\s+\$[0-9][0-9,.]*(?:\.\d+)?\s+(?:usd\s+)?worth\b(?!\s+of\b)/gi;
   const finalBuy = hasLaunchDirective ? trailingLaunchBuy(text) : undefined;
-  const operationText = (finalBuy ? unquotedText.slice(0, finalBuy.index) : unquotedText)
+  const operationText = (finalBuy ? unquotedText.slice(0, finalBuy.index)+('end' in finalBuy&&typeof finalBuy.end==='number'?unquotedText.slice(finalBuy.end):'') : unquotedText)
+    .replace(hasLaunchDirective?/\b(?:buy|sell)\s+tax\s*(?::|=|is)?\s*\d+(?:\.\d{1,2})?\s*%/gi:/$^/,'launch tax')
     .replace(/\b(?:developer|dev)\s+(?:buy|purchase)\b/gi, "developer allocation")
     .replace(/\binitial\s+buy\b/gi, "initial allocation")
     .replace(/\bbuy\s+at\s+launch\b|\bbuy\b[^.!?\n]{0,40}\b(?:at\s+launch|for\s+dev)\b|\bat\s+launch[^.!?\n]{0,30}\bbuy\b/gi, "launch allocation")
@@ -989,7 +1014,7 @@ export async function parseXWalletIntent(text: string, hasImage: boolean, diagno
   if(!hasPromptInjection(text)&&!hasNonExecutableFraming(text)){const fee=feeRequest(text);if(fee)return {kind:"command",command:fee};}
   if (retiredSocialRequest(text)) return {kind:"irrelevant"};
   if (disabledCreationRequest(text)) return { kind: "irrelevant" };
-  if(LAUNCH_EXECUTION_ENABLED && /\b(?:launch|deploy)\b/i.test(text)){try{launchPairFromXText(text);launchAllocationFromXText(text);}catch(error){if(error instanceof LaunchError)return {kind:"command",command:{kind:"unknown",reason:error.message}};throw error;}}
+  if(LAUNCH_EXECUTION_ENABLED && /\b(?:launch|deploy)\b/i.test(text)){try{launchPairFromXText(text);launchBuyAndLock(text);launchTaxesFromX(text);launchAllocationFromXText(text);}catch(error){if(error instanceof LaunchError)return {kind:"command",command:{kind:"unknown",reason:error.message}};throw error;}}
   if (hasMalformedNumericGrouping(text)) return { kind: "unknown_wallet" };
   const burnedInquiry = parseWalletCommand(text);
   if (burnedInquiry.kind === "show_burned") return { kind: "command", command: burnedInquiry };

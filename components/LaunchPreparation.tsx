@@ -129,7 +129,7 @@ function LaunchEditor({ session, preparationEnabled }: { session: WalletSession;
     void write(draft ? { action: "update", requestId: draft.requestId, revision: draft.revision, input }
       : { action: "create", requestId: crypto.randomUUID(), input });
   }
-  const field = (key: keyof LaunchForm, label: string, placeholder?: string, required = false, maxLength?: number) => <label className={styles.field} key={key}>
+  const field = (key: Exclude<keyof LaunchForm,'devLock'|'buyTaxBps'|'sellTaxBps'|'supplyBuyBps'|'snipeList'>, label: string, placeholder?: string, required = false, maxLength?: number) => <label className={styles.field} key={key}>
     <span>{label}</span><input value={form[key]} required={required} maxLength={maxLength} placeholder={placeholder}
       onChange={e => setForm(previous => ({ ...previous, [key]: e.target.value }))} autoComplete="off" />
   </label>;
@@ -138,29 +138,31 @@ function LaunchEditor({ session, preparationEnabled }: { session: WalletSession;
       <h2>Token settings</h2><p className={styles.hint}>{walletLabel}</p>
       <form onSubmit={save}>
         <fieldset disabled={!editable} className={styles.fieldset}>
-          <div className={styles.row}>{field("name", "Name", "Token name", true, 32)}{field("symbol", "Ticker", "TOKEN", true, 10)}</div>
+          <div className={styles.row}>{field("name", "Name", "Token name", true, 64)}{field("symbol", "Ticker", "TOKEN", true, 16)}</div>
           {field("imageURI", "Image URL or IPFS URI", "https://pbs.twimg.com/…", true, 512)}
           <p className={styles.hint}>Use an X photo URL or a pinned IPFS image. Preparation checks that the image loads.</p>
           <label className={styles.field}><span>Description</span><textarea value={form.description} maxLength={280} rows={3}
             onChange={e => setForm(previous => ({ ...previous, description: e.target.value }))} /></label>
           {field("website", "Website (optional)", "https://…", false, 100)}
           <div className={styles.row}>{field("twitter", "X (optional)", "https://x.com/…", false, 100)}{field("telegram", "Telegram (optional)", "https://t.me/…", false, 100)}</div>
-          <p className={styles.fixed}>Buy tax 1% · Sell tax 1%</p>
+          <p className={styles.fixed}>Buy tax {(form.buyTaxBps??100)/100}% · Sell tax {(form.sellTaxBps??100)/100}%</p>
           <label className={styles.field}><span>Fee allocation</span><textarea value={form.allocationText} maxLength={500} rows={3}
             placeholder="Default: all to creator" aria-describedby="launch-allocation-help"
             onChange={e => setForm(previous => ({ ...previous, allocationText: e.target.value }))} /></label>
           <p id="launch-allocation-help" className={styles.hint}>{allocationError || allocationHint}</p>
           <p className={styles.hint}>Example: half creator, rest evenly between burn and holders.</p>
           <p className={styles.hint}>Dividends accrue to eligible circulating holders under the portal’s reward rules.</p>
-          <label className={styles.field}><span>Pair with</span><select value={form.pairToken??"USDC"} onChange={e=>setForm(previous=>({...previous,pairToken:e.target.value as LaunchPair}))}>{LAUNCH_PAIR_SYMBOLS.map(pair=><option key={pair} value={pair}>{pair==="CIRBTC"?"cirBTC":pair}</option>)}</select></label>
-          {field("devBuyUSDC", form.pairToken&&form.pairToken!=="USDC"?"Initial creator buy (USD value)":"Initial creator buy (USDC, minimum 4.50)", "4.50")}
+          <label className={styles.field}><span>Pair with</span><select value={form.pairToken??"USDC"} onChange={e=>setForm(previous=>({...previous,pairToken:e.target.value as LaunchPair}))}>{LAUNCH_PAIR_SYMBOLS.filter(pair=>pair!=='WETH'&&pair!=='ARCASH').map(pair=><option key={pair} value={pair}>{pair==="CIRBTC"?"cirBTC":pair}</option>)}</select></label>
+          {field("devBuyUSDC", form.supplyBuyBps?`Maximum spend for ${form.supplyBuyBps/100}% of supply (USD)`:form.pairToken&&form.pairToken!=="USDC"?"Optional opening buy (USD value)":"Optional opening buy (USDC)", "0")}
+          {field('lockDays',form.devLock?.count&&form.devLock.count>1?'First vesting release after (days)':form.devLock?`Lock ${form.devLock.lockBps/100}% of opening-buy tokens for (days)`:'Lock all opening-buy tokens for (days, optional)','30')}
+          <p className={styles.hint}>Locks last 7–1,825 days and pay only your Argos Bot wallet. Locked tokens earn no dividends. Every launch also funds a roughly $0.01 seed buy and burn.</p>
           {form.pairToken&&form.pairToken!=="USDC"&&<p>Creator buy spends {form.pairToken} held in your wallet. Gas uses Arc USDC. Preparation shows the exact token amount.</p>}
           <button type="submit" className="button">{draft ? "Save changes" : "Save draft"}</button>
         </fieldset>
       </form>
       <div className={styles.actions}>
         {preparationEnabled && LAUNCH_EXECUTION_ENABLED && preview && !dirty && <div><p className={styles.hint}>{walletLabel}. This wallet receives creator rewards.</p><button type="button" disabled={!!(busy||pending||uncertainId)} onClick={()=>void write({action:"execute",requestId:draft!.requestId,revision:draft!.revision})}>Confirm launch</button></div>}
-        {draft?.run && <p role="status">{draft.run.status === "completed" ? <>Launch confirmed. <a href={`https://arguspad.io/token/${draft.run.result?.token}`}>View token</a></> : draft.run.note ?? "Launch processing…"}</p>}
+        {draft?.run && <p role="status">{draft.run.status === "completed" ? <>Launch confirmed. <a href={`https://argus.world/token/${draft.run.result?.token}`}>View token</a>{draft.input.portalVersion===9&&draft.run.metadata?.status!=='published'?' Artwork and links are still syncing on Argus.':''}</> : draft.run.note ?? "Launch processing…"}</p>}
         {validDraft && <button className="button" type="button" disabled={Boolean(busy || pending || uncertainId || dirty)} onClick={() => void write({ action: "prepare", requestId: draft.requestId })}>Check launch estimate</button>}
         {validDraft && <button type="button" disabled={Boolean(busy || (pending&&!uncertainId))} onClick={() => void write({ action: "cancel", requestId: draft.requestId })}>{uncertainId ? "Cancel unaccepted draft" : "Cancel draft"}</button>}
         {(draft || pending) && <button type="button" disabled={Boolean(busy)} onClick={() => void reload()}>Reload saved draft</button>}

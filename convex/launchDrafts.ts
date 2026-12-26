@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { getAddress, keccak256, toHex, type Hex } from "viem";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { launchIdentity, launchFingerprint, parseLaunchInput } from "../lib/launches/input";
+import { launchIdentity, launchFingerprint, parseNewLaunchInput as parseLaunchInput } from "../lib/launches/input";
 import { launchPreparationEnabled, LAUNCH_DRAFT_TTL_MS, LAUNCH_PREVIEW_MS } from "../lib/launches/policy";
 
 const args = { secret: v.string(), owner: v.string(), address: v.string(), requestId: v.string() };

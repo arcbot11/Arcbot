@@ -1,12 +1,13 @@
 import { parseAllocation, type Allocation } from "./allocation";
 import { LaunchError } from "./policy";
+import {launchOperativeText} from './x-source';
+import {withoutLaunchFundingSettings} from './x-dev-lock';
 
 /** Locate an allocation in the original post, never in model-generated text. */
 export function launchAllocationFromXText(text: string, onSpan?: (start:number,end:number)=>void): Allocation {
   if (text.length > 10_000) throw new LaunchError("ALLOCATION", "Launch command is too long.");
   // Preserve offsets; quoted names/descriptions and URLs cannot assign funds.
-  const source = text.replace(/"[^"\n]*"|“[^”\n]*”|'[^'\n]*'|‘[^’\n]*’|https?:\/\/\S+/g, v => " ".repeat(v.length))
-    .replace(/\b(?:description|desc)\s*(?::|=|is\b)?[^;\n]*?(?=\b(?:allocation|fee\s+split|reward\s+split|website|twitter|telegram|dev\s+buy)\b|[;\n]|$)/gi, v => " ".repeat(v.length));
+  const source = launchOperativeText(withoutLaunchFundingSettings(text));
   const marker = /\b(?:fee\s+allocation|reward\s+allocation|allocation|fee\s+split|reward\s+split)\s*(?:is\b|:|=)?\s*/gi;
   const markers = [...source.matchAll(marker)];
   if (markers.length > 1) throw new LaunchError("ALLOCATION", "Provide one fee allocation.");

@@ -1,4 +1,6 @@
 import { PORTAL8 } from './portal8';
+import {PORTAL9,portal9Approvals} from './portal9';
+import {verifyPortal9Mined} from './portal9-mined';
 import { verifyPortal8Mined } from './portal8-mined';
 import { createPublicClient, getAddress, parseAbi, parseEventLogs, zeroAddress, type Hex } from "viem";
 import { arcChain, arcConfigFromEnv, ARC_USDC } from "../arc/config";
@@ -36,11 +38,18 @@ export async function verifyMinedLaunchStep(owner:string,wallet:string,hash:Hex,
     return;
   }
   if(terms.kind==="approval"){
+    if(p.portal.toLowerCase()===PORTAL9.toLowerCase()){
+      if(!p.quote||!p.portal9)throw Error('Portal 9 approval terms missing.');
+      const target=portal9Approvals(p.quote,p.portal9).find(a=>same(a.address,expectedCall.to));if(!target)throw Error('Unexpected approval target.');
+      const allowance=await client.readContract({address:target.address,abi:approvalAbi,functionName:'allowance',args:[account,PORTAL9],blockNumber});
+      if(allowance<target.amount)throw Error('Portal 9 approval not verified.');return;
+    }
     const amount=await client.readContract({address:p.quote?.address??ARC_USDC,abi:approvalAbi,functionName:"allowance",args:[account,p.portal],blockNumber});
     if(amount<BigInt(p.quote?.devBuy??"0"))throw Error("Launch approval was not verified.");
     return;
   }
   if(p.portal.toLowerCase()===PORTAL8.toLowerCase())return verifyPortal8Mined(client as never,wallet,receipt,terms);
+  if(p.portal.toLowerCase()===PORTAL9.toLowerCase())return verifyPortal9Mined(client as never,wallet,receipt,terms);
   const verified=verifyLaunchReceipt({owner,address:account},input,p,{chainId:await client.getChainId(),hash,from:tx.from,to:tx.to!,input:tx.input,value:tx.value,
     receipt,canonicalBlock:{number:blockNumber,hash:canonicalBlock.hash!}});
   const record=await client.readContract({address:LAUNCH_PORTAL,abi:quotedLaunchAbi,functionName:"launches",args:[verified.token],blockNumber});

@@ -1,5 +1,6 @@
 import { launchQuote, assertLaunchQuote, type LaunchQuote } from "./quote";
 import { PORTAL8, preparePortal8 } from './portal8';
+import {PORTAL9,preparePortal9,type Portal9Terms} from './portal9';
 import { launchReadCache } from "./read-cache";
 import { tradeSimulationFailure } from "../arc/trade-errors";
 import { verifyLaunchHookStore } from "./hook-review";
@@ -9,13 +10,14 @@ import { decodeFunctionResult, encodeAbiParameters, encodeFunctionData, encodePa
 import { type ArcConfig } from "../arc/config";
 import { checkArcRpc, type ArcRpc, type ArcCall } from "../arc/rpc";
 import { LaunchError, LAUNCH_PREVIEW_MS, LAUNCH_MAX_GAS, LAUNCH_TOTAL_GAS_WEI } from "./policy";
-import { parseLaunchInput, parseStoredLaunchInput, launchFingerprint, type LaunchIdentity, type LaunchInput } from "./input";
+import { parseStoredLaunchInput, launchFingerprint, type LaunchIdentity, type LaunchInput } from "./input";
 import { approvalAbi, configAbi, LAUNCH_DEFAULTS, LAUNCH_REGISTRY, LAUNCH_REWARD_CONFIG, portalAbi, LAUNCH_PORTAL, LAUNCH_PORTAL_CODE_HASH, reviewedImplementations } from "./contracts";
 
 // Deliberately lacks a broadcast or signing capability.
 export type LaunchReadRpc = Omit<ArcRpc, "broadcast" | "receipt">;
 export type LaunchStep = { kind: "rewards" | "approval" | "launch"; call: ArcCall; estimatedGas?: string; gas: string | null; gasWei: string | null };
 export type LaunchPreview = {
+  portal9?:Portal9Terms;
   portalEconomics?: {start:string;bond:string;minSeedPpm:number};
   quote?: LaunchQuote; image?: LaunchImageEvidence;
   version: 1; executionEnabled: false; fingerprint: Hex; creator: Address; portal: Address;
@@ -30,6 +32,7 @@ const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 const hash = /^0x[0-9a-fA-F]{64}$/;
 export function encodeLaunch(input: LaunchInput, tokenSalt: Hex, hookSalt: Hex, quote?: LaunchQuote): Hex {
   const p = parseStoredLaunchInput(input);
+  if(p.portalVersion===9||p.devLock)throw new LaunchError('PORTAL_CHANGED','Portal 9 inputs cannot use a legacy portal.');
   if(p.feeDestination)throw new LaunchError('FEE_RECIPIENT','Legacy launches cannot redirect fees.');
   if (quote) assertLaunchQuote(p.pairToken, parseUnits(p.devBuyUSDC, 6), quote);
   if (p.pairToken !== "USDC" && (!quote || quote.symbol !== p.pairToken)) throw new LaunchError("PAIRED_PREPARATION", "Prepare the paired asset amount first.");
@@ -66,8 +69,10 @@ export async function prepareLaunch(options: {
   portal?: Address;
   identity: LaunchIdentity; input: LaunchInput; tokenSalt: Hex; rpc: LaunchReadRpc; config: ArcConfig;
   reservedWei: bigint; activeTransaction: boolean; now?: number; image?: LaunchImageEvidence; frozenQuote?: LaunchQuote;
-  verifiedHook?: Pick<LaunchPreview, "creator" | "tokenSalt" | "hookSalt" | "hookInitCodeHash" | "predictedHook" | "portalEconomics">;
+  preferUsdcAuthorization?:boolean;usdcAuthorization?:Hex;authorizationDeadline?:number;
+  verifiedHook?: Pick<LaunchPreview, "creator" | "tokenSalt" | "hookSalt" | "hookInitCodeHash" | "predictedHook" | "portalEconomics" | "portal9">;
 }): Promise<LaunchPreview> {
+  if(options.portal?.toLowerCase()===PORTAL9.toLowerCase()||!options.portal&&options.input.portalVersion===9)return preparePortal9(options);
   if(!options.portal || options.portal.toLowerCase()===PORTAL8.toLowerCase())return preparePortal8(options);
   if(options.portal.toLowerCase()!==LAUNCH_PORTAL.toLowerCase())throw new LaunchError('PORTAL_CHANGED','Unknown launch portal.');
   const { identity, config, tokenSalt } = options, input = parseStoredLaunchInput(options.input);

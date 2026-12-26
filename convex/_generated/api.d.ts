@@ -30,6 +30,7 @@ import type * as freeLaunches from "../freeLaunches.js";
 import type * as graduationAnnouncements from "../graduationAnnouncements.js";
 import type * as launchDrafts from "../launchDrafts.js";
 import type * as launchExecution from "../launchExecution.js";
+import type * as launchOps from "../launchOps.js";
 import type * as legacyClaims from "../legacyClaims.js";
 import type * as legacyLaunch from "../legacyLaunch.js";
 import type * as lib_agentBridgeSchema from "../lib/agentBridgeSchema.js";
@@ -105,6 +106,7 @@ declare const fullApi: ApiFromModules<{
   graduationAnnouncements: typeof graduationAnnouncements;
   launchDrafts: typeof launchDrafts;
   launchExecution: typeof launchExecution;
+  launchOps: typeof launchOps;
   legacyClaims: typeof legacyClaims;
   legacyLaunch: typeof legacyLaunch;
   "lib/agentBridgeSchema": typeof lib_agentBridgeSchema;

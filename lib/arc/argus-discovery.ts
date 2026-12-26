@@ -2,6 +2,7 @@ import { decodeFunctionResult, encodeFunctionData, parseAbi, zeroAddress, type A
 import {ARC_USDC} from "./config";
 import type { ArcRpc } from "./rpc";
 import { poolId, type V4Pool } from "./routing";
+import {PORTAL9,portal9Abi,portal9Abis,read9,verifyPortal9,type Portal9Record} from '../launches/portal9';
 
 export const ARGUS_PORTALS = [
   {address:"0xa5628a11c412596e1f63b75a2c0284f843c549d6",words:11},
@@ -73,5 +74,15 @@ export async function discoverArgusPool(token:Address,rpc:ArcRpc,block:bigint){
   if(poolId(pool)!==id)throw new Error('Argus pool ID mismatch.');
   return {pool,portal:portal.address,hook,splitter,locker,poolId:id,block};
  }
- return discoverDynamicArgusPool(token,rpc,block);
+ const previous=await discoverDynamicArgusPool(token,rpc,block);if(previous)return previous;
+ if(!await read9<boolean>(rpc,block,PORTAL9,portal9Abi,'isPortal9Launch',[token]))return null;
+ await verifyPortal9(rpc,block);
+ const r=await read9<Portal9Record>(rpc,block,PORTAL9,portal9Abi,'launches',[token]);
+ for(const [method,expected] of [['token',token],['escrow',r.escrow],['quote',r.quote],['portal',PORTAL9],['poolManager',manager]] as const){
+  if(!same(await read9<string>(rpc,block,r.hook,portal9Abis.TaxHook,method),expected))throw Error('Portal 9 hook identity mismatch.');
+ }
+ const [currency0,currency1]=[token,r.quote].sort((a,b)=>BigInt(a)<BigInt(b)?-1:1);
+ const pool:V4Pool={protocol:'v4',currency0,currency1,fee:0x800000,tickSpacing:200,hooks:r.hook};
+ if(poolId(pool)!==r.poolId)throw Error('Portal 9 pool identity mismatch.');
+ return {pool,portal:PORTAL9,hook:r.hook,splitter:r.escrow,locker:r.locker,poolId:r.poolId,block};
 }

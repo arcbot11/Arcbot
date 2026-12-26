@@ -14,6 +14,8 @@ import { launchTransactionId, type LaunchRun, type LaunchStepTerms } from "./exe
 import { LaunchError, retryableLaunchError, LAUNCH_EXECUTION_ENABLED, launchPreparationEnabled, launchUserMessage } from "./policy";
 import { assertLaunchGasBudget } from "./gas-budget";
 import { tradeSimulationFailure } from "../arc/trade-errors";
+import {signPortal9Funding} from './portal9-signing';
+import {advanceLaunchMetadata} from './metadata-service';
 
 export function launchBackend(owner:string,address:string,requestId:string){
   const url=process.env.NEXT_PUBLIC_CONVEX_URL,secret=process.env.WEB_AUTH_SECRET;
@@ -24,7 +26,7 @@ export function launchBackend(owner:string,address:string,requestId:string){
 }
 /** Durable transaction IDs are inspected before simulation. Never recreate or discard a signature. */
 export async function advanceLaunch(owner:string,address:string,requestId:string):Promise<LaunchRun>{
-  try{return await advanceLaunchAttempt(owner,address,requestId);}catch(error){
+  try{const run=await advanceLaunchAttempt(owner,address,requestId);return run.status==='completed'?advanceLaunchMetadata(run,launchBackend(owner,address,requestId),'publish'):run;}catch(error){
     if(error instanceof LaunchError && !retryableLaunchError(error)){const backend=launchBackend(owner,address,requestId),run=await backend.read();
       if(run?.status==="running"){const id=run.steps.at(-1),tx=id?await repository().read<Transaction|null>({id}):null;
         if(tx?.status==="prepared"&&tx.recoveryVersion===1&&tx.signingStartedAt===undefined&&!tx.raw&&!tx.hash)await repository().command("cancel_unsigned_trade",{id,owner});
@@ -66,18 +68,25 @@ async function advanceLaunchAttempt(owner:string,address:string,requestId:string
     const image=await verifyLaunchImage(run.input.imageURI);
     if(image.sha256!==run.preview.image?.sha256)throw new LaunchError("IMAGE_CHANGED","Launch image changed. Review a new draft.");
     const identity=launchIdentity(owner,address),config=arcConfigFromEnv();
+    run=await advanceLaunchMetadata(run,backend,'pin');
     const wallet=await repo.read<Wallet|null>({id:walletId(5042,address)});
-    const preview=await prepareLaunch({identity,input:run.input,tokenSalt:run.preview.tokenSalt,portal:run.preview.portal,config,rpc:createArcRpc(config),image,
-      reservedWei:wallet?locked(wallet):0n,activeTransaction:!!wallet?.activeTx,frozenQuote:run.preview.quote,verifiedHook:run.preview});
+    const rpc=createArcRpc(config),prepare=()=>prepareLaunch({identity,input:run!.input,tokenSalt:run!.preview.tokenSalt,portal:run!.preview.portal,config,rpc,image,
+      reservedWei:wallet?locked(wallet):0n,activeTransaction:!!wallet?.activeTx,frozenQuote:run!.preview.quote,verifiedHook:run!.preview,usdcAuthorization:run!.usdcAuthorization});
+    let preview=await prepare();
+    if(preview.portal9?.fundingMode==='usdc-authorization'&&!run.usdcAuthorization){
+      const signature=await signPortal9Funding(owner,requestId,run.input,preview,rpc);
+      run=await backend.mutate<LaunchRun>('saveUsdcAuthorization',{signature});
+      preview=await prepare();
+    }
     if(preview.predictedToken!==run.preview.predictedToken||preview.predictedHook!==run.preview.predictedHook||preview.predictedSplitter!==run.preview.predictedSplitter)throw Error("Launch contract predictions changed.");
-    const step=preview.steps[0],terms:LaunchStepTerms={requestId,index,kind:step.kind,input:run.input,preview};
+    const step=preview.steps[0],terms:LaunchStepTerms={requestId,index,kind:step.kind,input:run.input,preview,...(run.usdcAuthorization?{usdcAuthorization:run.usdcAuthorization}:{})};
     let prepared:Awaited<ReturnType<typeof prepareCall>>;
     try { prepared=await prepareCall(5042,{from:identity.address,...launchCall(terms)},false,false,{owner,terms}); }
     catch(error){
       if(tradeSimulationFailure(error))throw new LaunchError("SIMULATION_REVERTED","Launch transaction simulation was rejected by the contract. Review a new draft.");
       const message=error instanceof Error?error.message:"";
       if(message==="Wallet has a pending transaction.")throw new LaunchError("WALLET_BUSY",message);
-      if(message==="Not enough funds for the amount and gas.")throw new LaunchError("BALANCE",message);
+      if(message==="Not enough funds for the amount and gas.")throw new LaunchError("BALANCE",run.input.portalVersion===9?'Not enough USDC for the seed, opening buy, launch fee and gas.':message);
       if(message==="Gas exceeds the configured policy.")throw new LaunchError("GAS_LIMIT","Launch gas exceeds the configured allowance. Review before continuing.");
       throw error;
     }
@@ -101,12 +110,14 @@ export async function assertLaunchSigning(tx:Transaction){
   if(!run||run.status!=="running"||run.steps[terms.index]!==tx.id||JSON.stringify(run.input)!==JSON.stringify(terms.input)||JSON.stringify(run.preview.quote)!==JSON.stringify(terms.preview.quote))throw Error("Launch authorization changed.");
   assertLaunchAuthorization(run);
   const signedTerms=parseTransaction(tx.unsigned as Hex);
+  if(JSON.stringify(run.preview.portal9)!==JSON.stringify(terms.preview.portal9))throw Error('Portal 9 authorization terms changed.');
+  if(run.usdcAuthorization!==terms.usdcAuthorization)throw Error('USDC funding signature changed.');
   await assertLaunchGasBudget(run,terms.index,(signedTerms.gas??0n)*(signedTerms.maxFeePerGas??0n),id=>repository().read<Transaction|null>({id}));
   const image=await verifyLaunchImage(run.input.imageURI);
   if(image.sha256!==run.preview.image?.sha256)throw new LaunchError("IMAGE_CHANGED","Launch image changed after review.");
   const config=arcConfigFromEnv(),rpc=createArcRpc(config),w=await repository().read<Wallet>({id:walletId(5042,tx.wallet)});
   const preview=await prepareLaunch({identity:launchIdentity(tx.owner,tx.wallet),input:run.input,tokenSalt:run.preview.tokenSalt,portal:run.preview.portal,config,rpc,image,frozenQuote:run.preview.quote,
-    reservedWei:locked(w)-BigInt(w.holds[tx.holdId]??"0"),activeTransaction:!!w.activeTx&&w.activeTx!==tx.id,verifiedHook:run.preview});
+    reservedWei:locked(w)-BigInt(w.holds[tx.holdId]??"0"),activeTransaction:!!w.activeTx&&w.activeTx!==tx.id,verifiedHook:run.preview,usdcAuthorization:run.usdcAuthorization});
   const expected=preview.steps.find(s=>s.kind===terms.kind),parsed=parseTransaction(tx.unsigned as Hex);
   if(!expected||expected.call.data!==parsed.data||expected.call.to.toLowerCase()!==parsed.to?.toLowerCase()||terms.kind==="launch"&&preview.status!=="simulated")throw Error("Launch prerequisites changed before signing.");
   if(BigInt(expected.estimatedGas??expected.gas??"0")>(parsed.gas??0n))throw new LaunchError("GAS_LIMIT", "Launch gas exceeds the saved allowance. Review a new draft.");

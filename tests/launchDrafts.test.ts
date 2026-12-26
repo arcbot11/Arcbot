@@ -133,7 +133,7 @@ it.each(["owner", "wallet", "cancelled", "expired", "revision", "minimum", "tax"
   if (reason === "expired") f.tables.launchDrafts[0].expiresAt = Date.now() - 1;
   if (reason === "revision") args.revision = 0.5;
   if (reason === "minimum") args.inputJson = JSON.stringify({ ...input, dividendMinimumTokens: "1000" });
-  if (reason === "tax") args.inputJson = JSON.stringify({ ...input, buyTaxBps: 200 });
+  if (reason === "tax") args.inputJson = JSON.stringify({ ...input, buyTaxBps: 1100 });
   const before = JSON.stringify(f.tables.launchDrafts);
   await expect(f.call(drafts.update, args)).rejects.toThrow();
   expect(JSON.stringify(f.tables.launchDrafts)).toBe(before);

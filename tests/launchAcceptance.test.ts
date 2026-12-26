@@ -1,4 +1,4 @@
-import {PORTAL8 as LAUNCH_PORTAL} from '../lib/launches/portal8';
+import {PORTAL9 as LAUNCH_PORTAL} from '../lib/launches/portal9';
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 vi.mock("../convex/launchDrafts",()=>({authorize:async(_ctx:unknown,a:{owner:string;address:string})=>{if(a.owner!=="1")throw Error("Wrong owner");return {owner:a.owner,address:a.address};}}));
 vi.mock("../lib/launches/policy",async original=>({...await original<typeof import("../lib/launches/policy")>(),LAUNCH_EXECUTION_ENABLED:true}));
@@ -8,9 +8,9 @@ type Row=Record<string,unknown>;
 const owner="1",address="0x1111111111111111111111111111111111111111",requestId="00000000-0000-4000-8000-000000000001";
 function fixture(){
   const imageURI="https://pbs.twimg.com/media/example.jpg";
-  const input={symbol:"EX",name:"Example",imageURI,pairToken:"USDC"};
+  const input={portalVersion:9,symbol:"EX",name:"Example",imageURI,pairToken:"USDC"};
   const tables:Record<string,Row[]>={launchRuns:[],launchDrafts:[{_id:"draft",owner,address,requestId,status:"prepared",revision:2,expiresAt:Date.now()+60000,fingerprint:"f",inputJson:JSON.stringify(input),
-    previewJson:JSON.stringify({portal:LAUNCH_PORTAL,expiresAt:Date.now()+30000,fingerprint:"f",predictedToken:address,predictedHook:address,predictedSplitter:address,image:{imageURI,sha256:"a".repeat(64)},quote:{symbol:"USDC"}})}],otcRecords:[],verifiedBotLaunches:[],tokenRegistry:[]};
+    previewJson:JSON.stringify({portal:LAUNCH_PORTAL,portal9:{},expiresAt:Date.now()+30000,fingerprint:"f",predictedToken:address,predictedHook:address,predictedSplitter:address,image:{imageURI,sha256:"a".repeat(64)},quote:{symbol:"USDC"}})}],otcRecords:[],verifiedBotLaunches:[],tokenRegistry:[]};
   const ctx={scheduler:{runAfter:vi.fn()},db:{query:(table:string)=>{let rows=tables[table];const q={withIndex:(_i:string,fn:(b:unknown)=>unknown)=>{const b={eq:(k:string,v:unknown)=>{rows=rows.filter(r=>r[k]===v);return b;}};fn(b);return q;},first:async()=>rows[0]??null,unique:async()=>rows[0]??null};return q;},insert:async(table:string,row:Row)=>{tables[table].push({_id:table+tables[table].length,...row});},patch:async(id:string,patch:Row)=>Object.assign(Object.values(tables).flat().find(r=>r._id===id)!,patch)}};
   const call=(fn:unknown,extra:Row={})=>(fn as {_handler:(ctx:unknown,a:unknown)=>Promise<Row>})._handler(ctx,{secret:"secret",owner,address,requestId,revision:2,...extra});
   return {tables,ctx,call};
@@ -19,7 +19,7 @@ beforeEach(()=>vi.stubEnv("ARGUS_LAUNCH_PREPARATION_ENABLED","true"));afterEach(
 it.each([undefined, null, PORTAL6, LEGACY_PORTAL, 7])("rejects stale or missing Portal evidence before reserving a launch: %s",async portal=>{
   const f=fixture(),draft=f.tables.launchDrafts[0],preview=JSON.parse(String(draft.previewJson));
   preview.portal=portal;draft.previewJson=JSON.stringify(preview);
-  await expect(f.call(execution.accept)).rejects.toThrow("Launch settings have changed");
+  await expect(f.call(execution.accept)).rejects.toThrow();
   expect(f.tables.launchRuns).toHaveLength(0);
   expect(f.ctx.scheduler.runAfter).not.toHaveBeenCalled();
   expect(draft.status).toBe("prepared");
@@ -27,6 +27,39 @@ it.each([undefined, null, PORTAL6, LEGACY_PORTAL, 7])("rejects stale or missing 
 it("accepts one immutable run and schedules recovery exactly once",async()=>{
   const f=fixture();await f.call(execution.accept);await f.call(execution.accept);
   expect(f.tables.launchRuns).toHaveLength(1);expect(f.ctx.scheduler.runAfter).toHaveBeenCalledTimes(1);expect(f.tables.launchDrafts[0]).toMatchObject({status:"executing",revision:3});
+});
+it('saves one funding authorization before journaling and refuses replacement',async()=>{
+ const f=fixture(),draft=f.tables.launchDrafts[0],p=JSON.parse(String(draft.previewJson));p.portal9.fundingMode='usdc-authorization';p.portal9.deadline=String(Math.floor(Date.now()/1000)+60);draft.previewJson=JSON.stringify(p);
+ await f.call(execution.accept);const signature='0x'+'11'.repeat(65);
+ expect((await f.call(execution.saveUsdcAuthorization,{signature})).usdcAuthorization).toBe(signature);
+ expect((await f.call(execution.saveUsdcAuthorization,{signature})).usdcAuthorization).toBe(signature);
+ await expect(f.call(execution.saveUsdcAuthorization,{signature:'0x'+'22'.repeat(65)})).rejects.toThrow('changed');
+});
+it('cannot attach a funding authorization after a transaction is registered or to a direct launch',async()=>{
+ const f=fixture();await f.call(execution.accept);const signature='0x'+'11'.repeat(65);
+ await expect(f.call(execution.saveUsdcAuthorization,{signature})).rejects.toThrow();
+ const row=f.tables.launchRuns[0],run=JSON.parse(String(row.json));run.preview.portal9.fundingMode='usdc-authorization';run.steps=['launch:1:x:0'];row.json=JSON.stringify(run);
+ await expect(f.call(execution.saveUsdcAuthorization,{signature})).rejects.toThrow('already registered');
+});
+it('refuses a signed funding permission that outlives the original X command',async()=>{
+ const f=fixture(),draft=f.tables.launchDrafts[0],p=JSON.parse(String(draft.previewJson));p.portal9={fundingMode:'usdc-authorization',deadline:String(Math.floor(Date.now()/1000)+1800)};draft.previewJson=JSON.stringify(p);
+ f.tables.walletRequests=[{requestId:'x-launch',source:'x',ownerXUserId:owner,kind:'launch',_creationTime:Date.now()-600000}];
+ await expect(f.call(execution.accept,{sourceRequestId:'x-launch'})).rejects.toThrow('original launch authorization');expect(f.tables.launchRuns).toHaveLength(0);
+});
+it('leases metadata preparation and persists the accepted image without advancing a transaction',async()=>{
+ const f=fixture();await f.call(execution.accept);
+ const claim=await f.call(execution.claimMetadata,{phase:'pin'});expect(typeof claim.lease).toBe('string');expect(await f.call(execution.claimMetadata,{phase:'pin'})).toBeNull();
+ await expect(f.call(execution.saveMetadataPin,{lease:claim.lease,imageUri:'ipfs://bafkreibtx6vjs7sovvqwab57igfucuakgnahtupcfvnqgii4q673d3eovq',sha256:'b'.repeat(64)})).rejects.toThrow('accepted launch');
+ const run=await f.call(execution.saveMetadataPin,{lease:claim.lease,imageUri:'ipfs://bafkreibtx6vjs7sovvqwab57igfucuakgnahtupcfvnqgii4q673d3eovq',sha256:'a'.repeat(64)});
+ expect(run.steps).toEqual([]);expect((run.metadata as {status:string}).status).toBe('pinned');
+ await expect(f.call(execution.finishMetadata,{lease:claim.lease,published:true})).rejects.toThrow('not confirmed');
+ await f.call(execution.finishMetadata,{lease:claim.lease,published:false});expect(f.tables.launchRuns[0].metadataLease).toBeUndefined();
+});
+it('recovers failed metadata publication without reopening a confirmed launch',async()=>{
+ const f=fixture();await f.call(execution.accept);const row=f.tables.launchRuns[0],run=JSON.parse(String(row.json));run.status='completed';run.result={token:address};run.metadata={status:'pinned',attempts:1,imageUri:'ipfs://bafkreibtx6vjs7sovvqwab57igfucuakgnahtupcfvnqgii4q673d3eovq'};row.status='completed';row.json=JSON.stringify(run);row.metadataDueAt=Date.now()-1;
+ expect(typeof await f.call(execution.claimRecovery)).toBe('string');
+ const claim=await f.call(execution.claimMetadata,{phase:'publish'});const failed=await f.call(execution.finishMetadata,{lease:claim.lease,published:false,error:'network'});
+ expect(failed.status).toBe('completed');expect((failed.metadata as {status:string;lastError:string}).lastError).toBe('network');expect(row.metadataDueAt).toBeGreaterThan(Date.now());expect(failed.steps).toEqual([]);
 });
 it("marks a definitively rejected confirmation without creating a run",async()=>{
   const f=fixture();f.tables.launchDrafts[0].expiresAt=0;

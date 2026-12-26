@@ -15,6 +15,7 @@ import { locked, walletId, type Wallet } from "../otc/model";
 import { ARC_COMMAND_AUTHORIZATION_MS } from "../arc/social-timing";
 import { LaunchError } from "./policy";
 import type { Hex } from "viem";
+import {launchCompletionReply} from './reply';
 const serialize=(value:unknown)=>JSON.stringify(value,(_,v)=>typeof v==="bigint"?String(v):v);
 export async function runSocialLaunch(auth:{owner:string;wallet:string;source:string;createdAt:number;recoveryOnly?:boolean},sourceRequestId:string,command:Extract<WalletCommand,{kind:"launch"}>){
   if(auth.source!=="x")throw new LaunchError("SOURCE","To launch, post your token details and logo on X and tag @TheArgosBot.");
@@ -33,7 +34,7 @@ export async function runSocialLaunch(auth:{owner:string;wallet:string;source:st
       try{
         const image=await verifyLaunchImage(input.imageURI),identity=launchIdentity(auth.owner,auth.wallet),config=arcConfigFromEnv();
         const wallet=await repository().read<Wallet|null>({id:walletId(5042,auth.wallet)});
-        const preview=await prepareLaunch({identity,input,tokenSalt:draft.tokenSalt,image,config,rpc:createArcRpc(config),reservedWei:wallet?locked(wallet):0n,activeTransaction:!!wallet?.activeTx});
+        const preview=await prepareLaunch({identity,input,tokenSalt:draft.tokenSalt,image,config,rpc:createArcRpc(config),reservedWei:wallet?locked(wallet):0n,activeTransaction:!!wallet?.activeTx,preferUsdcAuthorization:true,authorizationDeadline:Math.floor(auth.createdAt)+ARC_COMMAND_AUTHORIZATION_MS});
         draft=await mutation("savePreview",{revision:draft.revision,prepareToken:lease.prepareToken,previewJson:serialize(preview)});
       }finally{await mutation("endPreparation",{prepareToken:lease.prepareToken}).catch(()=>undefined);}
     }
@@ -46,7 +47,7 @@ export async function runSocialLaunch(auth:{owner:string;wallet:string;source:st
   }
   const run=await advanceLaunch(auth.owner,auth.wallet,requestId);
   if(run.status==="completed"&&run.result)return {ok:true,pending:false,hash:run.result.hash,
-    message:`Launched ${run.input.name} (${run.input.symbol}).${run.input.pairToken!=="USDC"?` Paired with ${run.input.pairToken}.`:""}\n\nToken: https://arguspad.io/token/${run.result.token}`};
+    message:launchCompletionReply(run)};
   if(run.status==="blocked")return {ok:false,pending:false,message:run.note??"Launch stopped. Review the saved request."};
   return {ok:false,pending:true,processing:true,message:"Launch processing."};
 }

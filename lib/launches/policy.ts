@@ -10,7 +10,7 @@ export const PORTAL8_MAX_GAS = 12_000_000n;
 export const LAUNCH_TOTAL_GAS_WEI = 500_000_000_000_000_000n;
 export const LAUNCH_AUTHORIZATION_MS = 30 * 60_000;
 export function retryableLaunchError(error: LaunchError) {
-  return ["WALLET_BUSY", "IMAGE_UNAVAILABLE", "BLOCK_CHANGED", "STALE_SIMULATION", "MINING_LIMIT"].includes(error.code);
+  return ["WALLET_BUSY", "IMAGE_UNAVAILABLE", "METADATA_UNAVAILABLE", "BLOCK_CHANGED", "STALE_SIMULATION", "MINING_LIMIT"].includes(error.code);
 }
 export const LAUNCH_TAX_BPS = 100 as const;
 export const LAUNCH_MIN_DEV_BUY_USDC = "4.50";
@@ -24,6 +24,7 @@ export class LaunchError extends Error {
 }
 /** Public wording shared by website and X; technical error codes remain internal. */
 export function launchUserMessage(error: LaunchError): string {
+  if(error.code==='BALANCE'&&/seed/i.test(error.message))return error.message;
   if (error.code === "BALANCE" && !/paired|Not enough (?!USDC|funds)/i.test(error.message)) return LAUNCH_FUNDING_MESSAGE;
   if (["PORTAL_CHANGED", "POINTER_CHANGED", "HOOK_CHANGED", "REWARD_MODE"].includes(error.code)) return "Launch settings have changed. Please try again later.";
   if (["PREDICTION", "MINING_LIMIT"].includes(error.code)) return "Your token could not be prepared. Try again.";

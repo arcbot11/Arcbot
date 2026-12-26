@@ -9,6 +9,8 @@ import type { Transaction } from "../lib/otc/model";
 import { canIndexArcToken } from "../lib/arc/token-catalog";
 import { otcWorkerUrl } from "../lib/project-config";
 import { PORTAL8 } from '../lib/launches/portal8';
+import {PORTAL9} from '../lib/launches/portal9';
+import {launchImageURI} from '../lib/launches/image';
 const args={secret:v.string(),owner:v.string(),address:v.string(),requestId:v.string()};
 function rejectAcceptance(message:string):never{throw new ConvexError({acceptance:"rejected",message});}
 type Args={secret:string;owner:string;address:string;requestId:string};
@@ -19,13 +21,50 @@ async function finishDraft(ctx:MutationCtx,a:Args,run:LaunchRun){
   if(draft)await ctx.db.patch(draft._id,{status:run.status==="completed"?"completed":"cancelled",prepareToken:undefined,preparingUntil:undefined,updatedAt:Date.now()});
 }
 export const read=query({args,handler:async(ctx,a)=>{await authorize(ctx,a,false);const row=await find(ctx,a);return row&&row.address.toLowerCase()===a.address.toLowerCase()?JSON.parse(row.json) as LaunchRun:null;}});
+/** Persist the exact off-chain funding signature before any transaction journal is created. */
+export const saveUsdcAuthorization=mutation({args:{...args,signature:v.string()},handler:async(ctx,a)=>{
+  assertLaunchEnabled();await authorize(ctx,a,false);const row=await find(ctx,a);if(!row||row.address.toLowerCase()!==a.address.toLowerCase())throw Error('Launch missing.');
+  const run=JSON.parse(row.json) as LaunchRun;
+  if(run.status!=='running'||run.preview.portal.toLowerCase()!==PORTAL9.toLowerCase()||run.preview.portal9?.fundingMode!=='usdc-authorization'||run.input.pairToken!=='USDC'||!/^0x[0-9a-f]{130}$/i.test(a.signature))throw Error('Invalid USDC funding authorization.');
+  if(run.usdcAuthorization){if(run.usdcAuthorization!==a.signature)throw Error('USDC funding authorization changed.');return run;}
+  assertLaunchAuthorization(run);
+  if(run.steps.length)throw Error('Launch transaction already registered.');
+  run.usdcAuthorization=a.signature as `0x${string}`;
+  await ctx.db.patch(row._id,{json:JSON.stringify(run),updatedAt:Date.now()});return run;
+}});
+export const claimMetadata=mutation({args:{...args,phase:v.union(v.literal('pin'),v.literal('publish'))},handler:async(ctx,a)=>{
+ await authorize(ctx,a,false);const row=await find(ctx,a);if(!row||row.address.toLowerCase()!==a.address.toLowerCase())throw Error('Launch missing.');
+ const run=JSON.parse(row.json) as LaunchRun,now=Date.now();
+ if(run.preview.portal.toLowerCase()!==PORTAL9.toLowerCase()||(a.phase==='pin'?run.status!=='running':run.status!=='completed'||!run.result))throw Error('Metadata phase is not authorized.');
+ if(a.phase==='pin')assertLaunchAuthorization(run);
+ const metadata=run.metadata??{status:'pending' as const,attempts:0};
+ if(metadata.status==='published'||metadata.status==='failed'||a.phase==='pin'&&metadata.imageUri||(row.metadataUntil??0)>now||(metadata.nextAttemptAt??0)>now)return null;
+ metadata.attempts+=1;run.metadata=metadata;const lease=crypto.randomUUID();
+ await ctx.db.patch(row._id,{json:JSON.stringify(run),metadataLease:lease,metadataUntil:now+120000,updatedAt:now});return {lease,run};
+}});
+export const saveMetadataPin=mutation({args:{...args,lease:v.string(),imageUri:v.string(),sha256:v.string()},handler:async(ctx,a)=>{
+ await authorize(ctx,a,false);const row=await find(ctx,a);if(!row||row.address.toLowerCase()!==a.address.toLowerCase()||row.metadataLease!==a.lease||(row.metadataUntil??0)<=Date.now())throw Error('Metadata lease changed.');
+ const run=JSON.parse(row.json) as LaunchRun,imageUri=launchImageURI(a.imageUri);
+ if(!imageUri.startsWith('ipfs://')||!run.metadata||a.sha256!==run.preview.image?.sha256||run.metadata.imageUri&&run.metadata.imageUri!==imageUri)throw Error('Metadata image differs from the accepted launch.');
+ run.metadata={...run.metadata,imageUri,sha256:a.sha256,status:'pinned'};
+ await ctx.db.patch(row._id,{json:JSON.stringify(run),updatedAt:Date.now()});return run;
+}});
+export const finishMetadata=mutation({args:{...args,lease:v.string(),published:v.boolean(),error:v.optional(v.string())},handler:async(ctx,a)=>{
+ await authorize(ctx,a,false);const row=await find(ctx,a);if(!row||row.address.toLowerCase()!==a.address.toLowerCase())throw Error('Launch missing.');const run=JSON.parse(row.json) as LaunchRun;
+ if(row.metadataLease!==a.lease)return run;
+ const metadata=run.metadata;if(!metadata)throw Error('Metadata state missing.');const now=Date.now();
+ if(a.published){if(run.status!=='completed'||!run.result||!metadata.imageUri)throw Error('Metadata launch is not confirmed.');metadata.status='published';metadata.publishedAt=now;delete metadata.lastError;delete metadata.nextAttemptAt;}
+ else if(a.error){metadata.lastError=a.error.replace(/[^a-z-]/gi,'').slice(0,40)||'unavailable';metadata.status=metadata.attempts>=12?'failed':metadata.imageUri?'pinned':'pending';metadata.nextAttemptAt=now+Math.min(1800000,30000*2**Math.min(metadata.attempts-1,6));}
+ else{metadata.status=metadata.imageUri?'pinned':'pending';delete metadata.lastError;delete metadata.nextAttemptAt;}
+ await ctx.db.patch(row._id,{json:JSON.stringify(run),metadataLease:undefined,metadataUntil:undefined,metadataDueAt:run.status==='completed'&&!['published','failed'].includes(metadata.status)?metadata.nextAttemptAt??now:undefined,updatedAt:now});return run;
+}});
 export const accept=mutation({args:{...args,revision:v.number(),sourceRequestId:v.optional(v.string())},handler:async(ctx,a)=>{
   assertLaunchEnabled();const identity=await authorize(ctx,a),existing=await find(ctx,a);if(existing)return JSON.parse(existing.json) as LaunchRun;
   const draft=await ctx.db.query("launchDrafts").withIndex("by_owner_request",q=>q.eq("owner",a.owner).eq("requestId",a.requestId)).unique();
   if(!draft||draft.address!==identity.address||draft.status!=="prepared"||draft.revision!==a.revision||(draft.preparingUntil??0)>Date.now()||draft.expiresAt<=Date.now()||!draft.previewJson)rejectAcceptance("Launch review changed. Prepare again.");
   const preview=JSON.parse(draft.previewJson),input=JSON.parse(draft.inputJson);
   try{assertLaunchPortal(preview.portal);}catch{rejectAcceptance("Launch settings have changed. Prepare your token again.");}
-  if(preview.portal.toLowerCase()!==PORTAL8.toLowerCase())rejectAcceptance('Launch settings have changed. Prepare your token again for the current portal.');
+  if(preview.portal.toLowerCase()!==PORTAL9.toLowerCase()||input.portalVersion!==9||!preview.portal9||input.feeDestination)rejectAcceptance('Prepare a new Portal 9 launch paying your Argos Bot wallet.');
   if(preview.expiresAt<=Date.now()||!preview.image?.sha256||preview.image.imageURI!==input.imageURI||!preview.quote||preview.fingerprint!==draft.fingerprint)rejectAcceptance("Launch review expired or lacks verified evidence.");
   if(await ctx.db.query("launchRuns").withIndex("by_address_status",q=>q.eq("address",identity.address).eq("status","running")).first())rejectAcceptance("A launch is already processing for this wallet.");
   let authorizationExpiresAt=Date.now()+LAUNCH_AUTHORIZATION_MS;
@@ -34,8 +73,9 @@ export const accept=mutation({args:{...args,revision:v.number(),sourceRequestId:
     if(!request||request.source!=="x"||request.ownerXUserId!==a.owner||request.kind!=="launch")throw Error("Launch command authorization changed.");
     authorizationExpiresAt=Math.min(authorizationExpiresAt,Math.floor(request._creationTime)+LAUNCH_AUTHORIZATION_MS);
   }
-  const run:LaunchRun={requestId:a.requestId,owner:a.owner,address:identity.address,input,preview,authorizationExpiresAt,status:"running",steps:[],...(a.sourceRequestId?{sourceRequestId:a.sourceRequestId}:{})};
+  const run:LaunchRun={requestId:a.requestId,owner:a.owner,address:identity.address,input,preview,authorizationExpiresAt,status:"running",steps:[],metadata:{status:'pending',attempts:0},...(a.sourceRequestId?{sourceRequestId:a.sourceRequestId}:{})};
   try{assertLaunchAuthorization(run);}catch{rejectAcceptance("Launch authorization expired. Review a new draft before continuing.");}
+  if(preview.portal9.fundingMode==='usdc-authorization'&&(!/^[0-9]+$/.test(preview.portal9.deadline)||BigInt(preview.portal9.deadline)>BigInt(Math.floor(authorizationExpiresAt/1000))))rejectAcceptance('USDC funding permission exceeds the original launch authorization. Prepare again.');
   await ctx.db.insert("launchRuns",{requestId:a.requestId,owner:a.owner,address:identity.address,status:run.status,json:JSON.stringify(run),updatedAt:Date.now()});
   await ctx.db.patch(draft._id,{status:"executing",revision:draft.revision+1,prepareToken:undefined,preparingUntil:undefined,updatedAt:Date.now()});
   await ctx.scheduler.runAfter(0,makeFunctionReference<"action">("launchExecution:recover"),{owner:a.owner,address:a.address,requestId:a.requestId});
@@ -73,7 +113,7 @@ export const reconcile=mutation({args,handler:async(ctx,a)=>{
     const duplicate=await ctx.db.query("tokenRegistry").withIndex("by_symbol",q=>q.eq("symbol",run.input.symbol)).first();
     if(!indexed&&!duplicate&&canIndexArcToken(address,run.input.symbol))await ctx.db.insert("tokenRegistry",{address,normalizedAddress:address,name:run.input.name,symbol:run.input.symbol,decimals:18,chainId:5042,active:true,pairCandidate:false,pairApproved:false,verifiedAt:now,updatedAt:now});
   }
-  await ctx.db.patch(row._id,{status:run.status,json:JSON.stringify(run),updatedAt:Date.now()});
+  await ctx.db.patch(row._id,{status:run.status,json:JSON.stringify(run),updatedAt:Date.now(),...(run.status==='completed'&&run.preview.portal.toLowerCase()===PORTAL9.toLowerCase()&&run.metadata?.status!=='published'?{metadataDueAt:Date.now()}: {})});
   await finishDraft(ctx,a,run);
   return run;
 }});
@@ -104,7 +144,7 @@ export const recover=internalAction({args:{owner:v.string(),address:v.string(),r
 const recoveryArgs={owner:v.string(),address:v.string(),requestId:v.string()};
 export const claimRecovery=internalMutation({args:recoveryArgs,handler:async(ctx,a)=>{
   const row=await find(ctx,{...a,secret:""}),now=Date.now();
-  if(!row||row.status!=="running"||row.address.toLowerCase()!==a.address.toLowerCase()||(row.recoveryUntil??0)>now)return false;
+  if(!row||!(row.status==='running'||row.status==='completed'&&(row.metadataDueAt??0)>0&&row.metadataDueAt!<=now)||row.address.toLowerCase()!==a.address.toLowerCase()||(row.recoveryUntil??0)>now)return false;
   const lease=crypto.randomUUID();
   await ctx.db.patch(row._id,{recoveryUntil:now+300000,recoveryLease:lease,updatedAt:now});return lease;
 }});
@@ -128,6 +168,13 @@ export const sweep=internalMutation({args:{},handler:async ctx=>{
     await ctx.db.patch(row._id,{updatedAt:now});
     if((row.recoveryUntil??0)>now)continue;
     await ctx.scheduler.runAfter(0,makeFunctionReference<"action">("launchExecution:recover"),{owner:row.owner,address:row.address,requestId:row.requestId});
+  }
+  const metadataRows=await ctx.db.query('launchRuns').withIndex('by_metadata_due',q=>q.gt('metadataDueAt',0).lt('metadataDueAt',now)).take(10);
+  for(const row of metadataRows){
+   if(row.status!=='completed')continue;
+   await ctx.db.patch(row._id,{updatedAt:now});
+   if((row.recoveryUntil??0)>now)continue;
+   await ctx.scheduler.runAfter(0,makeFunctionReference<'action'>('launchExecution:recover'),{owner:row.owner,address:row.address,requestId:row.requestId});
   }
   return rows.length;
 }});

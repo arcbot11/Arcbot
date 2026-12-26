@@ -36,7 +36,7 @@ it("does not accept an incomplete split and silently send the remainder to creat
 });
 it.each(["USDC","ARCASH"] as const)("only confirms verified completion; pair presentation for %s",async pairToken=>{
   m.read.mockResolvedValue({status:"running"});m.advance.mockResolvedValue({status:"completed",input:parseLaunchInput({name:"Example",symbol:"EX",imageURI:image,pairToken}),result:{token:auth.wallet,hash:"0x"+"1".repeat(64)}});
-  const result=await runSocialLaunch(auth,"x:123:launch",command);expect(result.ok).toBe(true);expect(result.message.includes("Paired with")).toBe(pairToken!=="USDC");expect(result.message).toContain("https://arguspad.io/token/");
+  const result=await runSocialLaunch(auth,"x:123:launch",command);expect(result.ok).toBe(true);expect(result.message.includes("Paired with")).toBe(pairToken!=="USDC");expect(result.message).toContain("https://argus.world/token/");
   expect(m.create).not.toHaveBeenCalled();
 });
 it("cannot start an expired social authorization but can recover an accepted run",async()=>{

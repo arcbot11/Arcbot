@@ -33,7 +33,7 @@ export function sponsoredCall(splitter: string, terms: SponsoredFeeTerms) {
   return {to, data, value:0n};
 }
 export function assertSponsoredTransaction(tx: Pick<Transaction,"owner"|"wallet"|"chainId"|"leg"|"creatorClaim"|"unsigned"|"orderId"|"escrowRef"|"sourceRequestId">) {
-  if (tx.owner !== FEE_EXECUTOR_OWNER || tx.wallet.toLowerCase() !== FEE_EXECUTOR.toLowerCase() || tx.chainId !== 5042 || tx.leg !== "claim" || tx.orderId || tx.escrowRef || tx.sourceRequestId || !tx.creatorClaim?.sponsored || tx.creatorClaim.reward || tx.creatorClaim.portal8) throw Error("Invalid sponsored fee transaction.");
+  if (tx.owner !== FEE_EXECUTOR_OWNER || tx.wallet.toLowerCase() !== FEE_EXECUTOR.toLowerCase() || tx.chainId !== 5042 || tx.leg !== "claim" || tx.orderId || tx.escrowRef || tx.sourceRequestId || !tx.creatorClaim?.sponsored || tx.creatorClaim.reward || tx.creatorClaim.portal8 || tx.creatorClaim.portal9) throw Error("Invalid sponsored fee transaction.");
   const expected=sponsoredCall(tx.creatorClaim.splitter,tx.creatorClaim.sponsored), actual=parseTransaction(tx.unsigned as Hex);
   if(actual.chainId!==5042 || actual.to?.toLowerCase()!==expected.to.toLowerCase() || actual.data?.toLowerCase()!==expected.data.toLowerCase() || (actual.value??0n)!==0n) throw Error("Sponsored fee call mismatch.");
 }
