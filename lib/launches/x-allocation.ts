@@ -21,7 +21,7 @@ export function launchAllocationFromXText(text: string, onSpan?: (start:number,e
   let spanEnd: number | undefined;
   if (start !== undefined) {
     const remainder = source.slice(start);
-    const end = remainder.search(/\b(?:description|desc|website|site|twitter|telegram|ticker|symbol|name|image|logo|pair(?:ed|ing)?|quote\s+(?:asset|token)|dev(?:eloper)?\s*(?:buy|purchase)|initial\s+buy)\b|\bx\s+@|\b(?:buy|purchase)\s+\$|@TheArgosBot\b/i);
+    const end = remainder.search(/\b(?:description|desc|website|site|twitter|telegram|ticker|symbol|name|image|logo|pair(?:ed|ing)?|quote\s+(?:asset|token)|(?:(?:no|zero|without(?:\s+an?)?)\s+)?(?:dev(?:eloper)?|initial|opening)\s*(?:buy|purchase))\b|\bx\s+@|\b(?:buy|purchase)\s+\$|@TheArgosBot\b/i);
     // Never silently assign a discarded allocation clause to the creator.
     // Field-interleaved instructions need an explicit, contiguous allocation.
     if (end >= 0 && /\b(?:creator|holders?|dividends?|burn|buyback|liquidity|remainder|half|quarter|percent|evenly|equally)\b|\d\s*%/i.test(remainder.slice(end)))

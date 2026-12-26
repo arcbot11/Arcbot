@@ -8,6 +8,7 @@ import { transferAbi } from "../lib/otc/token-delivery";
 import { PAYMENT_ABI,paymentCall,orderHash } from "../lib/otc/transactions";
 import { type Order,type Transaction,type Wallet,walletId } from "../lib/otc/model";
 import { advanceTransaction,selectSettlementWork } from "../lib/otc/runtime";
+import * as vesting from '../lib/launches/vesting';
 
 const mocks=vi.hoisted(()=>({sign:vi.fn(),client:{} as Record<string,unknown>,read:vi.fn(),command:vi.fn(),identity:vi.fn(async()=>true)}));
 vi.mock("viem",async original=>({...await original<typeof import("viem")>(),createPublicClient:()=>mocks.client}));
@@ -36,6 +37,23 @@ beforeEach(async()=>{
     getLogs:vi.fn(async()=>receipt?.logs??[]),sendRawTransaction:vi.fn(async()=>record.hash)};
 });
 afterEach(()=>vi.unstubAllEnvs());
+
+it('settles a recovered vesting transaction only through the receipt-time verifier and never signs or rebroadcasts it',async()=>{
+  const terms={lockId:'18',beneficiary:account.address,releasedBefore:'20'},call=vesting.vestingReleaseCall(terms);
+  const tx={chainId:5042,type:'eip1559' as const,...call,nonce:0,gas:100000n,maxFeePerGas:100n,maxPriorityFeePerGas:1n};
+  const raw=await account.signTransaction(tx);
+  record={...record,chainId:5042,orderId:undefined,leg:'claim',creatorClaim:{token:seller,splitter:vesting.VESTING_VAULT,vesting:terms},unsigned:serializeTransaction(tx),raw,hash:keccak256(raw)};
+  wallet={...wallet,id:walletId(5042,account.address),chainId:5042,holds:{[record.id]:'1000000000000000'}};
+  receipt={...receipt,transactionHash:record.hash,logs:[]};
+  mocks.client.getChainId=vi.fn(async()=>5042);mocks.client.getTransaction=vi.fn(async()=>({from:account.address,...call,input:call.data}));
+  const verify=vi.spyOn(vesting,'verifyMinedVestingRelease').mockResolvedValue([{token:seller,raw:'5'}]);
+  try{
+    await advanceTransaction(record.id);
+    expect(verify).toHaveBeenCalledWith(account.address,seller,terms,expect.anything(),100n,[]);
+    expect(mocks.command).toHaveBeenCalledWith('settled',expect.objectContaining({success:true,settlement:{gasWei:'21000',claims:[{token:seller,raw:'5'}]}}));
+    expect(mocks.sign).not.toHaveBeenCalled();expect(mocks.client.sendRawTransaction).not.toHaveBeenCalled();
+  }finally{verify.mockRestore();}
+});
 
 it.each(['finalized','unfinalized','reorg','cursor'])('discovers outside nonce use without trusting a missing receipt: %s',async mode=>{
  await setupSend(5042);receipt=null;

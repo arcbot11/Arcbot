@@ -1,6 +1,7 @@
 import {makeFunctionReference} from "convex/server";
 import {authorizeFeeTransaction} from "../lib/fee-report/authorize";
 import {recoverRewardRequest} from "../lib/launches/reward-recovery";
+import {resolveVestingRequest} from '../lib/launches/vesting-recovery';
 import {feeCommand} from "./lib/feeCommands";
 import {FEE_EXECUTOR,FEE_EXECUTOR_OWNER} from "../lib/fee-report/policy";
 import {holderCursor,skipHolderPage,prepareHolderBatch} from "../lib/launches/holder-cursor";
@@ -120,6 +121,7 @@ export const command = mutation({
     };
     if(args.command.startsWith("fee_"))return feeCommand(ctx,store,args.command,input,now);
     switch(args.command) {
+      case 'vesting_resolve': return resolveVestingRequest(store,input,now);
       case 'recovery_acquire': {
         const tx=await store.get<Transaction>(input.id);
         if(!tx||recoveryTerminal(tx.status))return false;

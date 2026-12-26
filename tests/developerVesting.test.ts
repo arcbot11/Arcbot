@@ -1,6 +1,6 @@
 import {expect,it,vi} from 'vitest';
-import {encodeFunctionResult,decodeFunctionData,encodeEventTopics,encodeAbiParameters,parseAbiParameters,type Address,type Hex} from 'viem';
-import {VESTING_VAULT,assertVestingBeneficiary,assertVestingCall,vestingReleaseCall,readVestingRelease,verifyVestingVault,vestingReleaseAmounts,type VestingRecord} from '../lib/launches/vesting';
+import {encodeFunctionResult,decodeFunctionData,encodeEventTopics,encodeAbiParameters,parseAbiParameters,erc20Abi,type Address,type Hex} from 'viem';
+import {VESTING_VAULT,assertVestingBeneficiary,assertVestingCall,vestingReleaseCall,readVestingRelease,verifyVestingVault,vestingReleaseAmounts,verifyMinedVestingRelease,type VestingRecord} from '../lib/launches/vesting';
 import {portal9Abis,portal9Abi} from '../lib/launches/portal9';
 import type {ArcRpc} from '../lib/arc/rpc';
 const wallet='0x1111111111111111111111111111111111111111',token='0x2222222222222222222222222222222222222222';
@@ -32,5 +32,25 @@ it('requires verified Portal 9 membership and an amount vested now',async()=>{
 function event(beneficiary:Address=wallet,id=18n,releasedTotal=25n,address:Address=VESTING_VAULT){return {address,blockHash:null,blockNumber:null,logIndex:null,transactionHash:null,transactionIndex:null,removed:false,topics:encodeEventTopics({abi:portal9Abis.VestingVault,eventName:'Released',args:{id,token,beneficiary}}) as [Hex,...Hex[]],data:encodeAbiParameters(parseAbiParameters('uint256,uint256'),[5n,releasedTotal])};}
 it('verifies exact receipt-backed release amounts and cumulative accounting',()=>{
  expect(vestingReleaseAmounts(wallet,token,terms,[event()])).toEqual([{token,raw:'5'}]);
- for(const logs of [[],[event(token)],[event(wallet,19n)],[event(wallet,18n,30n)],[event(wallet,18n,25n,token)],[event(),event()]])expect(()=>vestingReleaseAmounts(wallet,token,terms,logs)).toThrow();
+ for(const logs of [[],[event(token)],[event(wallet,19n)],[event(wallet,18n,24n)],[event(wallet,18n,25n,token)],[event(),event()]])expect(()=>vestingReleaseAmounts(wallet,token,terms,logs)).toThrow();
+});
+function transfer(value=5n,to:Address=wallet,address:Address=token){return {...event(),address,topics:encodeEventTopics({abi:erc20Abi,eventName:'Transfer',args:{from:VESTING_VAULT,to}}) as [Hex,...Hex[]],data:encodeAbiParameters(parseAbiParameters('uint256'),[value])};}
+it('settles a delayed release after another caller released an earlier installment, using actual receipt-time payment',async()=>{
+  const state={...record,released:30n};
+  const rpc={call:vi.fn(async()=>encodeFunctionResult({abi:portal9Abis.VestingVault,functionName:'getLock',result:state}))} as unknown as ArcRpc;
+  const verify=vi.fn(async()=>{}),logs=[event(wallet,18n,30n),transfer()];
+  expect(await verifyMinedVestingRelease(wallet,token,terms,rpc,50n,logs,verify)).toEqual([{token,raw:'5'}]);
+  expect(verify).toHaveBeenCalledWith(rpc,50n);expect(rpc.call).toHaveBeenCalledWith(expect.anything(),50n);
+  // A subsequent release in the same block may make the block-end total larger.
+  state.released=35n;expect(await verifyMinedVestingRelease(wallet,token,terms,rpc,50n,logs,verify)).toEqual([{token,raw:'5'}]);
+});
+it('does not relax vault state, beneficiary, total supply or actual payment checks during recovery',async()=>{
+  const state={...record,released:30n};
+  const rpc={call:vi.fn(async()=>encodeFunctionResult({abi:portal9Abis.VestingVault,functionName:'getLock',result:state}))} as unknown as ArcRpc;
+  const verify=async()=>{};
+  for(const logs of [[event(wallet,18n,30n)],[event(wallet,18n,30n),transfer(4n)],[event(wallet,18n,30n),transfer(5n,token)],[event(wallet,18n,30n),transfer(5n,wallet,VESTING_VAULT)]])await expect(verifyMinedVestingRelease(wallet,token,terms,rpc,50n,logs,verify)).rejects.toThrow('payment');
+  const logs=[event(wallet,18n,30n),transfer()];state.released=29n;await expect(verifyMinedVestingRelease(wallet,token,terms,rpc,50n,logs,verify)).rejects.toThrow('state');
+  state.released=101n;await expect(verifyMinedVestingRelease(wallet,token,terms,rpc,50n,logs,verify)).rejects.toThrow('belong');
+  state.released=30n;state.beneficiary=token;await expect(verifyMinedVestingRelease(wallet,token,terms,rpc,50n,logs,verify)).rejects.toThrow('belong');
+  state.beneficiary=wallet;state.token=wallet;await expect(verifyMinedVestingRelease(wallet,token,terms,rpc,50n,logs,verify)).rejects.toThrow('state');
 });

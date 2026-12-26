@@ -58,6 +58,7 @@ export async function prepareTransaction(store: Store, input: { id: string; owne
   const previous = await store.get<Transaction>(input.id);
   if (previous) { if (previous.wallet !== input.wallet || previous.owner !== input.owner) throw new Error("Transaction identity mismatch."); return previous; }
   if(input.id.startsWith("reward:")&&await store.get("reward-fence:"+input.id))throw Error("This unsubmitted request was cleared. Start a new action.");
+  if(input.id.startsWith('vesting:')&&await store.get('vesting-fence:'+input.id))throw Error('This unsubmitted release was cleared. Start a new release.');
   const w = await wallet(store, input.chainId, input.wallet, input.owner, now);
   checkSnapshot(w, input.block);
   let holdId = input.id;

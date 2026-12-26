@@ -1,9 +1,10 @@
 import { LaunchError } from './policy';
-import { launchOperativeText, maskLaunchSpan } from './x-source';
+import { withoutLaunchIdentifiers, maskLaunchSpan } from './x-source';
+import { withoutLaunchAllocation } from './x-allocation';
 import { launchAdvancedFunding, launchMoney, launchSnipeSettings } from './x-settings';
 import { launchBuyAndLock } from './x-dev-lock';
 
-export const LAUNCH_BUY_ERROR='Specify one opening buy in dollars or USDC, for example: dev buy $25. Use “no dev buy” for no purchase.';
+export const LAUNCH_BUY_ERROR='Use one opening purchase amount, such as “dev buy $25” or “buy 25 USDC”. For no purchase, use “no dev buy”.';
 const invalid = () => new LaunchError('DEV_BUY', LAUNCH_BUY_ERROR);
 const number = '(?:[0-9][0-9,]*(?:\\.[0-9]{1,6})?|\\.[0-9]{1,6})';
 
@@ -12,7 +13,7 @@ export function launchFundingFromX(text: string) {
   const { source: cleaned } = launchSnipeSettings(text);
   const advanced = launchAdvancedFunding(cleaned) ?? launchBuyAndLock(cleaned);
   if (advanced) return advanced;
-  let source = launchOperativeText(cleaned);
+  let source = withoutLaunchIdentifiers(withoutLaunchAllocation(cleaned));
   const none = [...source.matchAll(/\b(?:no|zero|without(?:\s+an?)?)\s+(?:dev(?:eloper)?|initial|opening)\s+(?:buy|purchase)\b/gi)];
   for (const m of none) source = maskLaunchSpan(source, m.index!, m.index! + m[0].length);
   // Mask only complete tax declarations. A malformed declaration still fails

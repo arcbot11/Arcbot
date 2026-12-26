@@ -3,7 +3,7 @@ import {feeRequest} from "../lib/fee-report/language";
 import { launchPairFromXText } from "../lib/launches/x-pair";
 import {launchBuyAndLock,launchTaxesFromX,withoutLaunchFundingSettings} from '../lib/launches/x-dev-lock';
 import {LAUNCH_SETTINGS_ERROR} from '../lib/launches/x-settings';
-import {launchDescriptionFromX,launchOperativeText} from '../lib/launches/x-source';
+import {launchDescriptionFromX,launchOperativeText,withoutLaunchIdentifiers} from '../lib/launches/x-source';
 import {launchFundingFromX,LAUNCH_BUY_ERROR} from '../lib/launches/x-funding';
 import { launchAllocationFromXText, withoutLaunchAllocation } from "../lib/launches/x-allocation";
 import { X_INTENT_CLASSIFIER_PROMPT, currentXExtractorPrompt } from "../lib/x-intent-prompt";
@@ -837,7 +837,7 @@ function isDirectCapabilitiesRequest(text: string) {
 export function requestedOperations(text: string): WalletOperation[] {
   if (asksWhatIsInMyWallet(text)) return ["show_balance"];
   let operationSource=text;
-  if(creationRequest(text)){try{operationSource=withoutLaunchFundingSettings(withoutLaunchAllocation(text));}catch{/* Invalid settings remain visible and are rejected by launch validation. */}}
+  if(creationRequest(text)){try{operationSource=withoutLaunchIdentifiers(withoutLaunchFundingSettings(withoutLaunchAllocation(text)));}catch{/* Invalid settings remain visible and are rejected by launch validation. */}}
   // Keep source offsets stable for the exact buy-and-lock span, including when
   // the name is quoted or an allocation has already been masked.
   const unquotedText = creationRequest(text)?launchOperativeText(operationSource):operationSource.replace(/["“][^"”]*["”]|['‘][^'’]*['’]/g,value=>' '.repeat(value.length));

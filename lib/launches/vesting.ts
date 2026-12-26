@@ -1,4 +1,4 @@
-import { encodeFunctionData, getAddress, keccak256, parseEventLogs, type Address, type Hex } from 'viem';
+import { encodeFunctionData, getAddress, keccak256, parseEventLogs, erc20Abi, type Address, type Hex } from 'viem';
 import { PORTAL9, portal9Abi, portal9Abis, portal9Addresses, read9 } from './portal9';
 import deployment from './portal9-deployment.json';
 import type { ArcRpc } from '../arc/rpc';
@@ -39,11 +39,29 @@ export async function verifyVestingTransaction(tx:Transaction,rpc:ArcRpc,block:b
   const fresh=await readVestingRelease(tx.wallet,t.lockId,rpc,block);
   if(!same(c.token,fresh.record.token)||fresh.terms.releasedBefore!==t.releasedBefore)throw new VestingError('This lock changed before signing. Refresh its status.');
 }
-export function vestingReleaseAmounts(wallet:string,token:string,terms:VestingRelease,logs:Parameters<typeof parseEventLogs>[0]['logs']){
+function releaseEvidence(wallet:string,token:string,terms:VestingRelease,logs:Parameters<typeof parseEventLogs>[0]['logs']){
+  if(!same(wallet,terms.beneficiary))throw new VestingError('Vesting release beneficiary changed.');
   const events=parseEventLogs({abi:portal9Abis.VestingVault,eventName:'Released',logs,strict:true}).filter(e=>same(e.address,VESTING_VAULT));
   const matching=events.filter(e=>{const a=e.args as unknown as {id:bigint;token:string;beneficiary:string};return a.id===BigInt(terms.lockId)&&same(a.token,token)&&same(a.beneficiary,wallet);});
   if(matching.length!==1)throw new VestingError('Confirmed vesting release evidence is missing.');
   const args=matching[0].args as unknown as {amount:bigint;releasedTotal:bigint};
-  if(args.amount<=0n||args.releasedTotal!==BigInt(terms.releasedBefore)+args.amount)throw new VestingError('Vesting release amount could not be verified.');
+  // Other callers may release an earlier installment while this signature is
+  // delayed. The immutable receipt records only this transaction's payment.
+  if(args.amount<=0n||args.releasedTotal<BigInt(terms.releasedBefore)+args.amount)throw new VestingError('Vesting release amount could not be verified.');
+  return args;
+}
+export function vestingReleaseAmounts(wallet:string,token:string,terms:VestingRelease,logs:Parameters<typeof parseEventLogs>[0]['logs']){
+  const args=releaseEvidence(wallet,token,terms,logs);
+  return [{token:token.toLowerCase(),raw:String(args.amount)}];
+}
+/** Verify the actual payment and vault state at the canonical receipt block. */
+export async function verifyMinedVestingRelease(wallet:string,token:string,terms:VestingRelease,rpc:ArcRpc,block:bigint,logs:Parameters<typeof parseEventLogs>[0]['logs'],verify=verifyVestingVault){
+  const args=releaseEvidence(wallet,token,terms,logs);
+  await verify(rpc,block);
+  const record=await read9<VestingRecord>(rpc,block,VESTING_VAULT,portal9Abis.VestingVault,'getLock',[BigInt(terms.lockId)]);
+  assertVestingBeneficiary(wallet,record);
+  if(!same(record.token,token)||args.releasedTotal>record.amount||record.released<args.releasedTotal)throw new VestingError('Confirmed vesting state does not match the release.');
+  const transfers=parseEventLogs({abi:erc20Abi,eventName:'Transfer',logs,strict:true}).filter(e=>same(e.address,token)&&same(e.args.from,VESTING_VAULT)&&same(e.args.to,wallet));
+  if(transfers.reduce((sum,e)=>sum+e.args.value,0n)!==args.amount)throw new VestingError('Confirmed vesting token payment is missing.');
   return [{token:token.toLowerCase(),raw:String(args.amount)}];
 }

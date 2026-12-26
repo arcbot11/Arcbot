@@ -308,7 +308,7 @@ async function advanceTransactionAttempt(id:string,receiptOnly:boolean,lease?:st
       if(record.creatorClaim.vesting){
         const vesting=await import('../launches/vesting');
         vesting.assertVestingCall(record.wallet,record.creatorClaim.splitter,record.creatorClaim.vesting,tx);
-        settlement.claims=vesting.vestingReleaseAmounts(record.wallet,record.creatorClaim.token,record.creatorClaim.vesting,receipt.logs);
+        settlement.claims=await vesting.verifyMinedVestingRelease(record.wallet,record.creatorClaim.token,record.creatorClaim.vesting,createArcRpc(arcConfigFromEnv()),receipt.blockNumber,receipt.logs);
       }else if(record.creatorClaim.sponsored){
         (await import("../fee-report/calls")).assertSponsoredTransaction(record);
         if(record.creatorClaim.sponsored.phase==="creator") {

@@ -40,3 +40,20 @@ export function launchText(text:string){
 }
 export const launchOperativeText=(text:string)=>launchText(text).source;
 export const launchDescriptionFromX=(text:string)=>launchText(text).description;
+
+/** Mask explicit token identifiers without hiding any numeric purchase clause. */
+export function withoutLaunchIdentifiers(text:string){
+  let source=launchOperativeText(text);
+  const labels=[...source.matchAll(/\b(?:ticker|symbol)\b\s*(?:(?:should|will)\s+be\b|is\b|=|:)?\s*\$?[\p{L}\p{N}]{1,16}(?![\p{L}\p{N}])/giu)];
+  // Only a bounded name immediately before a ticker label is unambiguous here.
+  // Currency amounts, percentage instructions and explicit purchase clauses
+  // must remain visible even if the author placed them before the ticker.
+  const name=/\b(?:launch|create|deploy)\s+([\p{L}\p{N}][\p{L}\p{N} _'’.-]{0,60}?)\s+(?:(?:with|and)\s+(?:the\s+)?)?(?:ticker|symbol)\b/iu.exec(source);
+  if(name&&!/\d|\b(?:dev(?:eloper)?|initial|opening)\s*(?:buy|purchase)\b|\bbuy\s+and\s+lock\b|\bpurchase\b/i.test(name[1])){
+    const start=name.index+name[0].indexOf(name[1]);
+    source=maskLaunchSpan(source,start,start+name[1].length);
+  }
+  for(const span of labels)source=maskLaunchSpan(source,span.index!,span.index!+span[0].length);
+  for(const span of [...source.matchAll(/\$[a-z][a-z0-9]{0,15}\b/gi)])source=maskLaunchSpan(source,span.index!,span.index!+span[0].length);
+  return source;
+}
