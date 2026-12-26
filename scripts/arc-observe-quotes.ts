@@ -4,7 +4,7 @@ import { createPublicClient, http, encodeFunctionData, decodeFunctionResult, zer
 import { quoteAbi, V3_QUOTER, V4_QUOTER } from "../lib/arc/quotes.ts";
 import { v3Path, poolId, type ArcPool } from "../lib/arc/routing.ts";
 import { ARC_USDC } from "../lib/arc/config.ts";
-const rpc = createPublicClient({ transport: http("https://arguspad.io/api/rpc", { batch: false, retryCount: 0, timeout: 12000 }) });
+const rpc = createPublicClient({ transport: http("https://argus.world/api/rpc", { batch: false, retryCount: 0, timeout: 12000 }) });
 const block = await rpc.getBlock();
 if (await rpc.getChainId() !== 5042) throw new Error("Unexpected chain");
 const pools: ArcPool[] = [
@@ -29,6 +29,6 @@ for (const pool of pools) {
     } catch { results.push({ pool, poolId: poolId(pool), direction, amountIn, error: "Quote call failed" }); }
   }
 }
-const report = { observedAt: new Date().toISOString(), source: "https://arguspad.io/api/rpc", chainId: 5042, block: { number: block.number, hash: block.hash, timestamp: block.timestamp }, results };
+const report = { observedAt: new Date().toISOString(), source: "https://argus.world/api/rpc", chainId: 5042, block: { number: block.number, hash: block.hash, timestamp: block.timestamp }, results };
 await writeFile("docs/arc/observed-quotes-2026-09-09.json", JSON.stringify(report, (_, v) => typeof v === "bigint" ? v.toString() : v, 2) + "\n");
 console.log(JSON.stringify(report, (_, v) => typeof v === "bigint" ? v.toString() : v, 2));

@@ -68,6 +68,6 @@ describe('dynamic Argus launch family',()=>{
  });
 });
 it.runIf(process.env.ARC_DISCOVERY_LIVE==='1')('checks a deployed Argus hook through read RPC',async()=>{
- const client=createPublicClient({transport:http('https://arguspad.io/api/rpc',{batch:false})});const head=await client.getBlockNumber();const rpc={code:(address:`0x${string}`,blockNumber:bigint)=>client.getCode({address,blockNumber}),call:async(c:{from:`0x${string}`;to:`0x${string}`;data:`0x${string}`;value:bigint},blockNumber:bigint)=>(await client.call({account:c.from,to:c.to,data:c.data,value:c.value,blockNumber})).data??'0x'} as ArcRpc;
+ const client=createPublicClient({transport:http('https://argus.world/api/rpc',{batch:false})});const head=await client.getBlockNumber();const rpc={code:(address:`0x${string}`,blockNumber:bigint)=>client.getCode({address,blockNumber}),call:async(c:{from:`0x${string}`;to:`0x${string}`;data:`0x${string}`;value:bigint},blockNumber:bigint)=>(await client.call({account:c.from,to:c.to,data:c.data,value:c.value,blockNumber})).data??'0x'} as ArcRpc;
  const result=await discoverArgusPool(token,rpc,head);expect(result?.hook.toLowerCase()).toBe(hook.toLowerCase());expect(result?.poolId).toBe('0xf4cfc8be6d7840d5006c8b194991ac54f2824c41a944f2dedfc58d5cc228cbe4');
 },30000);

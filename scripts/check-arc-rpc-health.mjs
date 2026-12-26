@@ -1,5 +1,5 @@
 import {writeFileSync} from 'node:fs';
-const source=[['primary',process.env.ARC_MAINNET_RPC_URL],['infura',process.env.ARC_INFURA_RPC_URL],['argus','https://arguspad.io/api/rpc'],['arcscan','https://rpc.arc-scan.org']];
+const source=[['primary',process.env.ARC_MAINNET_RPC_URL],['infura',process.env.ARC_INFURA_RPC_URL],['argus','https://argus.world/api/rpc'],['arcscan','https://rpc.arc-scan.org']];
 const endpoints=[];
 for(const [label,url] of source){if(!url)continue;const old=endpoints.find(e=>e.url.replace(/\/$/,'')===url.replace(/\/$/,''));if(old)old.labels.push(label);else endpoints.push({labels:[label],url,host:new URL(url).hostname});}
 const rows=[],heads=new Map();const now=()=>new Date().toISOString();

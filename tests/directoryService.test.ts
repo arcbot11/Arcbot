@@ -8,7 +8,7 @@ beforeEach(()=>{vi.resetAllMocks();vi.stubGlobal("fetch",mocks.fetch);mocks.regi
 it("loads individual token stats without requesting the full feed or RPC",async()=>{
   mocks.fetch.mockResolvedValue({ok:true,json:async()=>({address:ARGOS_TOKEN,marketCap:60000,volume24h:2000,holders:149})});
   const data=await loadLaunchDirectory();
-  expect(mocks.fetch).toHaveBeenCalledWith(`https://arguspad.io/api/tokens/${ARGOS_TOKEN}`,expect.objectContaining({cache:"no-store"}));
+  expect(mocks.fetch).toHaveBeenCalledWith(`https://argus.world/api/tokens/${ARGOS_TOKEN}`,expect.objectContaining({cache:"no-store"}));
   expect(data.tokens[0]).toMatchObject({marketCap:60000,volume24h:2000,holders:149});expect(data.marketAvailable).toBe(true);expect(mocks.cap).not.toHaveBeenCalled();
 });
 it("uses RPC market cap on indexer failure without inventing historical stats",async()=>{

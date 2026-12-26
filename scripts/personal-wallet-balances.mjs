@@ -9,7 +9,7 @@ async function main(){
     try{const account=await cdp.evm.getAccount({name});return {name,address:account.address};}
     catch(error){return {name,error:error.statusCode===404?"Not found in CDP":"CDP lookup failed"};}
   }));
-  const endpoints=[process.env.ARC_MAINNET_RPC_URL,process.env.ARC_INFURA_RPC_URL,"https://arguspad.io/api/rpc"].filter(Boolean);
+  const endpoints=[process.env.ARC_MAINNET_RPC_URL,process.env.ARC_INFURA_RPC_URL,"https://argus.world/api/rpc"].filter(Boolean);
   async function rpc(url,method,params=[]){
     const response=await fetch(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:AbortSignal.timeout(12000)});
     const body=await response.json();if(!response.ok||body.error||body.result===undefined)throw Error("RPC read failed");return body.result;

@@ -14,7 +14,7 @@ import { launchReadCache } from './read-cache';
 
 export async function creatorTokens(wallet:Address,diagnostics?:{incomplete?:boolean}) {
   const discoveries=await Promise.allSettled([
-    fetch("https://arguspad.io/api/tokens",{cache:"no-store",signal:AbortSignal.timeout(15000)}).then(async r=>{if(!r.ok)throw Error("Creator discovery unavailable.");const rows:unknown=await r.json();if(!Array.isArray(rows))throw Error("Creator discovery unavailable.");return rows;}),
+    fetch("https://argus.world/api/tokens",{cache:"no-store",signal:AbortSignal.timeout(15000)}).then(async r=>{if(!r.ok)throw Error("Creator discovery unavailable.");const rows:unknown=await r.json();if(!Array.isArray(rows))throw Error("Creator discovery unavailable.");return rows;}),
     launchRegistryRows("directory"),
   ]);
   const rows:unknown[]=discoveries.flatMap(r=>r.status==="fulfilled"&&Array.isArray(r.value)?r.value:[]);

@@ -3,7 +3,7 @@ import { createPublicClient, http, encodeAbiParameters, encodeFunctionData, pars
 import { ARC_ROUTER, ARC_ROUTER_CODE_HASH, routerAbi } from "../lib/arc/routing.ts";
 const owner = "0x96145386E08123F311EBe5c3548EBe706f0d85Dc";
 const token = "0x3600000000000000000000000000000000000000";
-for (const [provider, url] of [["Arc Scan", "https://rpc.arc-scan.org"], ["Argus", "https://arguspad.io/api/rpc"]]) {
+for (const [provider, url] of [["Arc Scan", "https://rpc.arc-scan.org"], ["Argus", "https://argus.world/api/rpc"]]) {
   try {
     const client = createPublicClient({ transport: http(url, { timeout: 12000, retryCount: 0 }) });
     if (await client.getChainId() !== 5042) throw Error("Wrong chain");

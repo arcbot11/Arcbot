@@ -17,8 +17,8 @@ function required(name) { const value = process.env[name]?.trim(); if (!value) t
 const rpc = async (url, method, params = []) => get(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
 const jobs = [
   ["ArgusPad RPC", async () => {
-    const id = await rpc("https://arguspad.io/api/rpc", "eth_chainId");
-    const head = await rpc("https://arguspad.io/api/rpc", "eth_getBlockByNumber", ["latest", false]);
+    const id = await rpc("https://argus.world/api/rpc", "eth_chainId");
+    const head = await rpc("https://argus.world/api/rpc", "eth_getBlockByNumber", ["latest", false]);
     const chainId = id.body?.result ? Number(BigInt(id.body.result)) : null;
     const timestamp = head.body?.result?.timestamp ? Number(BigInt(head.body.result.timestamp)) : null;
     return { ok: chainId === 5042 && timestamp !== null && Math.abs(Date.now() / 1000 - timestamp) < 30, chainId,

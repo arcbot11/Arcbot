@@ -37,7 +37,7 @@ export const probe = internalAction({
     const abi = parseAbi(["function transfer(address,uint256) returns(bool)", "function approve(address,uint256) returns(bool)"]);
     const native = { from, to, value: "0xde0b6b3a7640000" }; // $1, simulation only.
     const erc20 = { from, to: usdc, data: encodeFunctionData({ abi, functionName: "transfer", args: [to, 1000000n] }) };
-    for (const endpoint of ["https://rpc.arc-scan.org", "https://arguspad.io/api/rpc", ...(process.env.ARC_INFURA_RPC_URL ? [process.env.ARC_INFURA_RPC_URL] : [])]) {
+    for (const endpoint of ["https://rpc.arc-scan.org", "https://argus.world/api/rpc", ...(process.env.ARC_INFURA_RPC_URL ? [process.env.ARC_INFURA_RPC_URL] : [])]) {
       const endpointLabel = endpoint.includes("infura.io") ? "Infura Arc mainnet (key redacted)" : endpoint;
       for (const [method, params] of [
         ["eth_chainId", []],

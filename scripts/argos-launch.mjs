@@ -153,7 +153,7 @@ async function preflight(){
   if(!image.ok||!image.headers.get('content-type')?.startsWith('image/'))fail('Launch image is unavailable.');
   const bytes=Buffer.from(await image.arrayBuffer()),sharp=(await import('sharp')).default,m=await sharp(bytes).metadata();
   if(m.width!==m.height||m.width<400)fail('Launch image does not meet square/400px requirement.');
-  const current=await(await fetch('https://arguspad.io/argus-v4.json',{signal:AbortSignal.timeout(15000)})).json();
+  const current=await(await fetch('https://argus.world/argus-v4.json',{signal:AbortSignal.timeout(15000)})).json();
   if(!same(current.addresses.portal,draft.portal)||serial(current.contracts.ArgusV4Portal6.abi)!==serial(abi))fail('Portal or ABI changed; review before launching.');
   if(await portal('LAUNCH_STRUCT_WORDS')!==11||!await portal('quoteApproved',[draft.quoteAsset]))fail('Portal/USDC configuration mismatch.');
   const [hook,,valid]=await portal('predictHook',[draft.creatorWallet,draft.tokenSalt,draft.hookSalt,100,100,draft.quoteAsset]);

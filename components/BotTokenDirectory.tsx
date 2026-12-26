@@ -20,7 +20,7 @@ export function BotTokenDirectory({ tokens: initialTokens, marketAvailable: init
       <div className={styles.value}><div><span>Market cap</span><strong>{usd(t.marketCap)}</strong></div>{t.change24h !== null && <span className={t.change24h < 0 ? styles.negative : styles.positive}>{t.change24h > 0 ? "+" : ""}{t.change24h.toFixed(1)}%<small>24h</small></span>}</div>
       <dl className={styles.metrics}><div><dt>24h volume</dt><dd>{usd(t.volume24h)}</dd></div><div><dt>Holders</dt><dd>{t.holders === null ? "—" : t.holders.toLocaleString("en-US")}</dd></div></dl>
       <div className={styles.bond}><div><span>{t.graduated ? "Graduated" : "Graduation"}</span><span>{t.progress === null ? "—" : `${t.progress.toFixed(0)}%`}</span></div><div className={styles.track}><span style={{ width: `${t.progress ?? 0}%` }} /></div></div>
-      <div className={styles.cardFooter}><span title={t.address}>{t.address.slice(0, 6)}…{t.address.slice(-4)}</span><a href={`https://arguspad.io/token/${t.address}`} target="_blank" rel="noopener noreferrer" aria-label={`View ${t.symbol} on Argus Pad`}>View token <span aria-hidden="true">↗</span></a></div>
+      <div className={styles.cardFooter}><span title={t.address}>{t.address.slice(0, 6)}…{t.address.slice(-4)}</span><a href={`https://argus.world/token/${t.address}`} target="_blank" rel="noopener noreferrer" aria-label={`View ${t.symbol} on Argus Pad`}>View token <span aria-hidden="true">↗</span></a></div>
     </article>)}</div>
     {!visible.length && <p className={styles.empty}>No tokens match your search.</p>}
   </section>;

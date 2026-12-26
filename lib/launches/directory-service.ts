@@ -14,7 +14,7 @@ export async function loadLaunchDirectory(){
       const index=next++;if(index>=tokens.length)return;
       const token=tokens[index];
       try {
-        const r=await fetch(`https://arguspad.io/api/tokens/${token.address}`,{cache:"no-store",signal:AbortSignal.timeout(5000)});
+        const r=await fetch(`https://argus.world/api/tokens/${token.address}`,{cache:"no-store",signal:AbortSignal.timeout(5000)});
         if(!r.ok)throw Error("Market unavailable");
         const data:unknown=await r.json();
         if(!data||typeof data!=="object"||!("address" in data)||typeof data.address!=="string"||data.address.toLowerCase()!==token.address.toLowerCase())throw Error("Market identity mismatch");

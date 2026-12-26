@@ -1,6 +1,6 @@
 import {writeFileSync} from 'node:fs';
 import {encodeFunctionData,parseAbi,keccak256} from 'viem';
-const endpoints={arcscan:'https://rpc.arc-scan.org',argus:'https://arguspad.io/api/rpc'};
+const endpoints={arcscan:'https://rpc.arc-scan.org',argus:'https://argus.world/api/rpc'};
 const rows=[];
 async function call(endpoint,label,method,params){let row={endpoint,label,method};try{const r=await fetch(endpoints[endpoint],{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params}),signal:AbortSignal.timeout(12000)});const b=await r.json();Object.assign(row,{http:r.status,...b.error?{error:b.error}:{result:b.result}});}catch(e){row.error={message:e.message,code:e.cause?.code||e.name};}rows.push(row);return row.result;}
 const head=await call('argus','discovery block','eth_getBlockByNumber',['latest',true]);
