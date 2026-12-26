@@ -43,7 +43,7 @@ it('cannot attach a funding authorization after a transaction is registered or t
 });
 it('refuses a signed funding permission that outlives the original X command',async()=>{
  const f=fixture(),draft=f.tables.launchDrafts[0],p=JSON.parse(String(draft.previewJson));p.portal9={fundingMode:'usdc-authorization',deadline:String(Math.floor(Date.now()/1000)+1800)};draft.previewJson=JSON.stringify(p);
- f.tables.walletRequests=[{requestId:'x-launch',source:'x',ownerXUserId:owner,kind:'launch',_creationTime:Date.now()-600000}];
+ f.tables.walletRequests=[{requestId:'x-launch',source:'x',ownerXUserId:owner,kind:'launch',sourceCreatedAt:Date.now()-600000,_creationTime:Date.now()}];
  await expect(f.call(execution.accept,{sourceRequestId:'x-launch'})).rejects.toThrow('original launch authorization');expect(f.tables.launchRuns).toHaveLength(0);
 });
 it('leases metadata preparation and persists the accepted image without advancing a transaction',async()=>{
@@ -61,6 +61,17 @@ it('recovers failed metadata publication without reopening a confirmed launch',a
  const claim=await f.call(execution.claimMetadata,{phase:'publish'});const failed=await f.call(execution.finishMetadata,{lease:claim.lease,published:false,error:'network'});
  expect(failed.status).toBe('completed');expect((failed.metadata as {status:string;lastError:string}).lastError).toBe('network');expect(row.metadataDueAt).toBeGreaterThan(Date.now());expect(failed.steps).toEqual([]);
 });
+it('allows a metadata-only retry after exhaustion without resetting financial state',async()=>{
+ const f=fixture();await f.call(execution.accept);const row=f.tables.launchRuns[0],run=JSON.parse(String(row.json));
+ run.status='completed';run.result={token:address};run.steps=['immutable-step'];run.metadata={status:'failed',attempts:12,imageUri:'ipfs://saved',lastError:'network'};row.status='completed';row.json=JSON.stringify(run);
+ const before=Date.now(),result=await f.call(execution.retryMetadata);
+ expect(result.status).toBe('completed');expect(result.steps).toEqual(['immutable-step']);expect(result.metadata).toMatchObject({status:'pinned',attempts:0});
+ expect(row.metadataDueAt).toBeGreaterThanOrEqual(before);expect((result.metadata as Record<string,unknown>).lastError).toBeUndefined();
+ await f.call(execution.retryMetadata);expect(f.ctx.scheduler.runAfter).toHaveBeenCalledTimes(2);
+});
+it('does not permit metadata retry to authorize an unconfirmed launch',async()=>{
+ const f=fixture();await f.call(execution.accept);await expect(f.call(execution.retryMetadata)).rejects.toThrow('confirmed launch');
+});
 it("marks a definitively rejected confirmation without creating a run",async()=>{
   const f=fixture();f.tables.launchDrafts[0].expiresAt=0;
   try{await f.call(execution.accept);throw Error("should reject");}catch(e){expect((e as {data:unknown}).data).toMatchObject({acceptance:"rejected"});}
@@ -77,12 +88,12 @@ it("leases recovery and refuses an old worker's release",async()=>{
 });
 it.each([0,0.0625])("freezes X authorization expiry at the original command time, fractional ms %s",async fraction=>{
   const f=fixture(),createdAt=Date.now()-600000+fraction;
-  f.tables.walletRequests=[{requestId:"x-launch",source:"x",ownerXUserId:owner,kind:"launch",_creationTime:createdAt}];
+  f.tables.walletRequests=[{requestId:"x-launch",source:"x",ownerXUserId:owner,kind:"launch",sourceCreatedAt:createdAt,_creationTime:Date.now()}];
   const run=await f.call(execution.accept,{sourceRequestId:"x-launch"});
   expect(run.authorizationExpiresAt).toBe(Math.floor(createdAt)+1800000);
 });
 it("rejects an already expired X command before accepting a run",async()=>{
-  const f=fixture();f.tables.walletRequests=[{requestId:"x-launch",source:"x",ownerXUserId:owner,kind:"launch",_creationTime:Date.now()-1800001}];
+  const f=fixture();f.tables.walletRequests=[{requestId:"x-launch",source:"x",ownerXUserId:owner,kind:"launch",sourceCreatedAt:Date.now()-1800001,_creationTime:Date.now()}];
   await expect(f.call(execution.accept,{sourceRequestId:"x-launch"})).rejects.toThrow("authorization expired");
   expect(f.tables.launchRuns).toHaveLength(0);
 });

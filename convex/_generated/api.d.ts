@@ -28,6 +28,7 @@ import type * as feePrompts from "../feePrompts.js";
 import type * as feeWorker from "../feeWorker.js";
 import type * as freeLaunches from "../freeLaunches.js";
 import type * as graduationAnnouncements from "../graduationAnnouncements.js";
+import type * as integrationCanary from "../integrationCanary.js";
 import type * as launchDrafts from "../launchDrafts.js";
 import type * as launchExecution from "../launchExecution.js";
 import type * as launchOps from "../launchOps.js";
@@ -104,6 +105,7 @@ declare const fullApi: ApiFromModules<{
   feeWorker: typeof feeWorker;
   freeLaunches: typeof freeLaunches;
   graduationAnnouncements: typeof graduationAnnouncements;
+  integrationCanary: typeof integrationCanary;
   launchDrafts: typeof launchDrafts;
   launchExecution: typeof launchExecution;
   launchOps: typeof launchOps;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { duplicateTickerReply, tokenClarificationReply, retiredXPrompt, retiredXWorkflow, xCommandReply, X_COMMAND_HELP } from "../lib/x-command-workflows";
+import {xWeightedLength} from '../convex/xText';
 
 describe("X command-only policy", () => {
   it.each(["guided_help", "guided_help:buy", "guided_help_pending:send", "gas_resume", "workflow_expired"])("retires %s", kind => {
@@ -37,6 +38,8 @@ describe("X command-only policy", () => {
   });
   it("offers full command examples without a guided menu", () => {
     expect(X_COMMAND_HELP).toContain("Tag @TheArgosBot with a full command");
-    expect(X_COMMAND_HELP).not.toMatch(/reply|choose|next|launch/i);
+    expect(X_COMMAND_HELP).not.toMatch(/reply|choose|next/i);
+    expect(X_COMMAND_HELP).toContain('launch Example ticker EX; dev buy $25 (attach logo)');
+    expect(xWeightedLength(X_COMMAND_HELP)).toBeLessThanOrEqual(280);
   });
 });

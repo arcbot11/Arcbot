@@ -16,14 +16,14 @@ export function sponsoredCall(splitter: string, terms: SponsoredFeeTerms) {
     if (!terms.beneficiaries.length) throw Error("Fee beneficiaries missing.");
     terms.beneficiaries.forEach(addr);
     if (terms.family === "legacy-splitter" && terms.beneficiaries.length !== 1) throw Error("Invalid legacy beneficiary.");
-    data = terms.family === "portal8-escrow"
+    data = terms.family !== "legacy-splitter"
       ? encodeFunctionData({abi:sponsoredAbi,functionName:"claimCreator"})
       : encodeFunctionData({abi:sponsoredAbi,functionName:"claim",args:[addr(terms.beneficiaries[0])]});
   } else if (terms.phase === "holders") {
     const users = terms.recipients.map(addr);
     if (!users.length || users.length > MAX_HOLDER_BATCH || new Set(users.map(x=>x.toLowerCase())).size !== users.length) throw Error("Invalid holder batch.");
-    if (terms.family === "portal8-escrow") {
-      if (users.length !== 1) throw Error("Portal 8 push supports one holder per call.");
+    if (terms.family !== "legacy-splitter") {
+      if (users.length !== 1) throw Error("Escrow push supports one holder per call.");
       data = encodeFunctionData({abi:sponsoredAbi,functionName:"claimDividendsFor",args:[users[0]]});
     } else {
       to = addr(terms.tracker ?? "");

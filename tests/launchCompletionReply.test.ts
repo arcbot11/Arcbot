@@ -9,7 +9,8 @@ it('preserves verified token links and exact vesting details through X response 
  const reply=xCommandReply(launchCompletionReply(run));expect(reply).toContain('50% of opening-buy tokens locked');expect(reply).toContain('6 releases every 30 days');expect(reply).toContain('https://argus.world/token/'+token);expect(reply).not.toContain('@someone');expect(suppressCreationReply(reply)).toBe(false);
 });
 it('distinguishes confirmed launches from metadata retry or failure',()=>{
- expect(launchCompletionReply({...run,metadata:{status:'pinned',attempts:1}})).toContain('still syncing');
+ expect(launchCompletionReply({...run,metadata:{status:'pinned',attempts:1}})).toContain('updating on Argus');
+ expect(launchCompletionReply({...run,metadata:{status:'pinned',attempts:1}})).toContain('/wallet/launch?draft=');
  expect(launchCompletionReply({...run,metadata:{status:'failed',attempts:12}})).toContain('token is confirmed');
  expect(launchCompletionReply(run)).not.toContain('syncing');
 });

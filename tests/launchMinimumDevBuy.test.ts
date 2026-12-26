@@ -13,7 +13,7 @@ it('retains the legacy minimum and defaults new X and form buys to zero', () => 
 });
 it.each(['0', '0.01', '4', '4.499999'])('accepts a Portal 9 %s USDC buy while preserving legacy admission', devBuyUSDC => {
   expect(() => parseLaunchInput({ ...fields, devBuyUSDC })).toThrow('at least 4.50 USDC');
-  expect(launchInputFromXCommand({ ...command, devBuy: { amount: devBuyUSDC, unit: 'usd' } }, 'Launch Cat CAT', fields.imageURI).devBuyUSDC).toBe(devBuyUSDC);
+  expect(launchInputFromXCommand({ ...command, devBuy: { amount: devBuyUSDC, unit: 'usd' } }, `Launch Cat CAT; dev buy ${devBuyUSDC} USDC`, fields.imageURI).devBuyUSDC).toBe(devBuyUSDC);
 });
 it.each(['4.50', '10', '131'])('includes rather than adds the minimum to %s', devBuyUSDC => {
   expect(Number(parseLaunchInput({ ...fields, devBuyUSDC }).devBuyUSDC)).toBe(Number(devBuyUSDC));

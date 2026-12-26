@@ -22,7 +22,7 @@ it('never silently launches an unlocked buy when a lock has no duration',async()
 });
 it('does not infer a developer lock from model metadata or descriptive text',()=>{
  const input=launchInputFromXCommand({kind:'launch',name:'Example',symbol:'EX',devBuy:{amount:'10',unit:'usd'},devLock:{lockBps:10000}} as never,'launch Example ticker EX; description: buy and lock $100 for 30 days',image);
- expect(input.devLock).toBeUndefined();expect(input.devBuyUSDC).toBe('10');
+ expect(input.devLock).toBeUndefined();expect(input.devBuyUSDC).toBe('0');
 });
 it('does not hide a separate operation after the lock clause',()=>{
  const text='launch Example ticker EX, buy and lock $100 for 30 days; sell all ARGOS';

@@ -4,7 +4,7 @@ import { FEE_EXECUTOR_OWNER } from "./policy";
 
 export type FeePhase = "crank" | "creator" | "holders";
 export type SponsoredFeeTerms = {
-  jobId: string; phase: FeePhase; family: "legacy-splitter" | "portal8-escrow";
+  jobId: string; phase: FeePhase; family: "legacy-splitter" | "portal8-escrow" | "portal9-escrow";
   recipients: string[]; beneficiaries: string[]; beneficiaryShares: number[]; tracker: string | null;
   quote: string; payout: string;
 };

@@ -26,7 +26,7 @@ export async function verifySponsoredFee(tx:Transaction) {
   if(terms.phase==="holders") {
     const client=chainClient(5042);
     for(const recipient of terms.recipients) {
-      const owed=await client.readContract({address:getAddress(report.family==="portal8-escrow"?report.token:c.tracker!),abi:holderAbi,functionName:report.family==="portal8-escrow"?"pendingOf":"withdrawableOf",args:[getAddress(recipient)]});
+      const owed=await client.readContract({address:getAddress(report.family!=="legacy-splitter"?report.token:c.tracker!),abi:holderAbi,functionName:report.family!=="legacy-splitter"?"pendingOf":"withdrawableOf",args:[getAddress(recipient)]});
       if(owed<=0n)throw Error("Holder entitlement changed before signing.");
     }
   }
@@ -42,13 +42,13 @@ async function holders(token:Address,family:string,tracker:string|null) {
     if(!Array.isArray(body.items)||body.items.length>50)throw Error("Invalid holder response.");
     const users=[...new Set(body.items.flatMap(v=>typeof v.address==="string"&&/^0x[\da-f]{40}$/i.test(v.address)?[v.address.toLowerCase()]:[]))];
     const found:string[]=[];
-    for(const user of users)if(await client.readContract({address:getAddress(family==="portal8-escrow"?token:tracker!),abi:holderAbi,functionName:family==="portal8-escrow"?"pendingOf":"withdrawableOf",args:[getAddress(user)]})>0n)found.push(user);
+    for(const user of users)if(await client.readContract({address:getAddress(family!=="legacy-splitter"?token:tracker!),abi:holderAbi,functionName:family!=="legacy-splitter"?"pendingOf":"withdrawableOf",args:[getAddress(user)]})>0n)found.push(user);
     const next=Number.isSafeInteger(body.nextOffset)&&body.nextOffset!>cursor.offset?body.nextOffset!:0;
     if(found.length) {
       // Portal 8 pays only one holder. Resume after that holder, not after the page.
       const position=body.items.findIndex(v=>v.address?.toLowerCase()===found[0]);
-      const nextOffset=family==="portal8-escrow"?(position+1<body.items.length?cursor.offset+position+1:next):next;
-      return {recipients:family==="portal8-escrow"?found.slice(0,1):found,revision:cursor.revision,nextOffset};
+      const nextOffset=family!=="legacy-splitter"?(position+1<body.items.length?cursor.offset+position+1:next):next;
+      return {recipients:family!=="legacy-splitter"?found.slice(0,1):found,revision:cursor.revision,nextOffset};
     }
     cursor=await repo.command<HolderCursor>("holder_skip",{token,revision:cursor.revision,nextOffset:next});
     if(next===0)break;
@@ -78,7 +78,7 @@ export async function runFeeJob(id:string) {
       const report=await readFeeReport({token:job.token});
       if(!report.contracts||!report.family||["unavailable","unsupported"].includes(report.status))throw Error("Fee report cannot be verified.");
       let skipped:string|undefined,recipients:string[]=[],holderPage:Awaited<ReturnType<typeof holders>>|undefined;
-      if(phase==="crank" && report.family==="portal8-escrow")skipped="This portal allocates fees automatically.";
+      if(phase==="crank" && report.family!=="legacy-splitter")skipped="Fees are allocated on trades; burn and liquidity execution is separate.";
       else if(phase==="crank"&&!report.signals.unprocessedFees)skipped="No fees awaiting crank.";
       else if(phase==="creator"&&!report.signals.creatorFeesOwed)skipped="No creator fees currently owed.";
       else if(phase==="holders") {

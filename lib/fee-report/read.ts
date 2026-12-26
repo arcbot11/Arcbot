@@ -15,6 +15,8 @@ import {
   type ArcBlock,
 } from "../arc/rpc";
 import { PORTAL7 } from "../launches/contracts";
+import { PORTAL9, verifyPortal9 } from '../launches/portal9';
+import { readPortal9Fees } from './portal9';
 import {
   PORTAL8,
   PORTAL8_CREATOR_REGISTRY,
@@ -77,6 +79,7 @@ export type FeeReportDependencies = {
   head(): Promise<ArcBlock>;
   discover?: typeof discoverArgusPool;
   verifyPortal8?: typeof verifyPortal8;
+  verifyPortal9?: typeof verifyPortal9;
 };
 
 /** Reads only. No signer, wallet repository, approvals or transaction submission. */
@@ -156,6 +159,11 @@ export async function readFeeReport(
     const quote = same(launch.pool.currency0, input.token)
       ? launch.pool.currency1
       : launch.pool.currency0;
+    if(same(launch.portal,PORTAL9)){
+      report.contracts={portal:launch.portal,splitter:launch.splitter,tracker:null,hook:launch.hook,locker:launch.locker};
+      await readPortal9Fees(report,rpc,head.number,launch.splitter,quote,meta,dependencies?.verifyPortal9);
+      return await finish();
+    }
     const [actualToken, actualQuote] = await Promise.all([
       read<Address>(launch.splitter, "token"),
       read<Address>(launch.splitter, "quoteAsset"),

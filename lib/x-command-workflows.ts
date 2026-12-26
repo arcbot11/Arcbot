@@ -3,7 +3,7 @@ import { socialAddressLinks } from "./social-address-links";
 import { tokenClarificationWithoutWallet } from "./public-links";
 export const X_CONTRACT_CLARIFICATION_TTL_MS = 10 * 60_000;
 
-export const X_COMMAND_HELP = "Tag @TheArgosBot with a full command.\n\nshow my wallet\nbuy 10 USDC of TICKER\nsell 100 TICKER\nswap 50% TOKEN for OTHER\nsend 10 USDC to @user\nburn 100 TICKER\n\nGuide: https://www.argosbot.io/guide";
+export const X_COMMAND_HELP = "Tag @TheArgosBot with a full command.\n\nshow my wallet\nbuy 10 USDC of TICKER\nsell 100 TICKER\nswap 50% TOKEN for OTHER\nsend 10 USDC to @user\nburn 100 TICKER\nlaunch Example ticker EX; dev buy $25 (attach logo)\n\nGuide: https://www.argosbot.io/guide";
 
 export function duplicateTickerReply(text: string) {
   return /^Action needed: More than one (?:indexed token|token|token in your wallet) uses that ticker\. Enter the contract address\.$/.test(text);

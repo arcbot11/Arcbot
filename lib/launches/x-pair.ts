@@ -25,7 +25,7 @@ export function launchPairFromXText(text: string): LaunchPair {
   const matches = [...source.matchAll(/\b(?:pair(?:ed|ing)?(?:\s+(?:it|the\s+token))?(?:\s+(?:with|against|to))?|quote\s+(?:asset|token))\s*(?::|=|is\b)?\s*\$?([A-Za-z0-9_-]+)\b|\b(?:with|against)\s+\$?([A-Za-z0-9_-]+)\s+(?:as\s+(?:the\s+)?)?pair\b/gi)];
   const pairs = matches.map(m => launchPair(m[1] ?? m[2]));
   if (new Set(pairs).size > 1 || (matches.length && /\b(?:not|never|don't|dont|instead|or)\b/i.test(source)))
-    throw new LaunchError("QUOTE_ASSET", "Specify one paired asset: USDC, ARGUS, ARCASH, EURC, cirBTC, WETH, or XAUM.");
+    throw new LaunchError("QUOTE_ASSET", "Specify one paired asset: USDC, ARGUS, EURC, cirBTC, XAUM, bUSDC-EURC or bUSDC-ARGUS.");
   if (!matches.length && /\b(?:pair(?:ed|ing)?|quote\s+(?:asset|token))\b/i.test(source))
     throw new LaunchError("QUOTE_ASSET", "Paired asset not supported");
   return pairs[0] ?? "USDC";

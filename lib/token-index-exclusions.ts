@@ -11,6 +11,8 @@ export const TOKEN_INDEX_EXCLUSIONS = new Set([
   "0xdf1f5f5afce9ced806f753783d7103301708eb07",
   // Private automated-fee test token, never part of the public token catalog.
   "0xe5d0aac01c27dcc95e8a787efd1b767b4945bb07",
+  // Operator integration canary; preserve its financial journal, never publish.
+  "0xd5a93f69ce67db135c450322254db95af5f887a7",
 ]);
 
 export function isTokenIndexExcluded(address: string | undefined | null) {

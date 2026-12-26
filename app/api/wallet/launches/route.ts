@@ -15,6 +15,7 @@ const payload = z.discriminatedUnion("action", [
   z.object({ action: z.literal("prepare"), requestId: z.string().uuid() }).strict(),
   z.object({ action: z.literal("execute"), requestId: z.string().uuid(), revision: z.number().int().positive().safe() }).strict(),
   z.object({ action: z.literal("resume"), requestId: z.string().uuid() }).strict(),
+  z.object({ action: z.literal("retry_metadata"), requestId: z.string().uuid() }).strict(),
   z.object({ action: z.literal("cancel"), requestId: z.string().uuid() }).strict(),
 ]);
 const unavailable = () => json({ error: "Not found." }, 404);
@@ -47,9 +48,10 @@ export async function POST(request: NextRequest) {
   try {
     const session = await websiteSession(request, true);
     const body = payload.parse(await boundedJson(request, 8192));
-    if(body.action!=="resume") return json({error:"Launches start on X. Tag @TheArgosBot with your token details and logo.",acceptance:"rejected"},403);
+    if(body.action!=="resume"&&body.action!=="retry_metadata") return json({error:"Launches start on X. Tag @TheArgosBot with your token details and logo.",acceptance:"rejected"},403);
     executionRequested=body.action==="resume";
     acceptanceAttempted=true;
+    if(body.action==='retry_metadata')await launchBackend(session.owner,session.walletAddress,body.requestId).mutate('retryMetadata');
     const run=await advanceLaunch(session.owner,session.walletAddress,body.requestId);
     const {client,secret}=backend();
     const draft=await client.query(makeFunctionReference<"query">("launchDrafts:read"),{secret,owner:session.owner,address:session.walletAddress,requestId:body.requestId});

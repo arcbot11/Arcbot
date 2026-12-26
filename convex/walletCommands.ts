@@ -15,6 +15,7 @@ import { parseCreatorBurnCommand, launchCreatorBurnOption } from "../lib/creator
 import { TOP_FIVE_SLIPPAGE_BPS } from "../lib/top-five-recovery";
 import { stripDirectLaunchImageInstruction } from "../lib/x-launch-image-policy";
 import {launchBuyAndLock} from '../lib/launches/x-dev-lock';
+import {launchFundingFromX} from '../lib/launches/x-funding';
 import {launchAdvancedFunding,launchSnipeSettings} from '../lib/launches/x-settings';
 
 export type AmountUnit = "eth" | "usd" | "token" | "percent";
@@ -267,11 +268,11 @@ export function launchFeeOptionsFromText(text: string) {
 export function normalizeLaunchFeeOptions(command: WalletCommand, text: string): WalletCommand {
   if (command.kind !== "launch") return command;
   const feeRecipient = launchFeeRecipientFromXText(text);
-  const lock=launchAdvancedFunding(launchSnipeSettings(text).source)??launchBuyAndLock(text);
+  const purchase=launchFundingFromX(text);
   // Ignore model-supplied splits and legacy redirection flags. Derive all four
   // shares from the original post; unspecified rewards belong to its creator.
   const allocation = launchAllocationFromXText(withoutLaunchFeeAssignment(text));
-  return { ...command,...(lock?{devBuy:{amount:lock.amount,unit:'usd' as const}}:{}), allocation, pairToken: launchPairFromXText(text), feeRecipient, holderFeeSharing: undefined, selfBurnBps: undefined };
+  return { ...command,devBuy:{amount:purchase.amount,unit:'usd' as const}, allocation, pairToken: launchPairFromXText(text), feeRecipient, holderFeeSharing: undefined, selfBurnBps: undefined };
 }
 
 export function normalizeXUrl(value: string) {

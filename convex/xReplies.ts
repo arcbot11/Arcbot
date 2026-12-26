@@ -8,6 +8,7 @@ import { isXBotAuthor, xBotUserId } from "../lib/x-bot-identity";
 import { socialAddressLinks } from "../lib/social-address-links";
 import {ARC_WALLET_PENDING,arcPendingRetryDelay} from "../lib/arc/social-timing";
 import { explicitReplyRequest } from "../lib/x-passive-chain-policy";
+import { xPostAuthority, xPostTimestamp } from '../lib/x-post-authority';
 import { authorizedRadarContinuation, radarScanRequest, radarReply, RADAR_ATTRIBUTION, RADAR_CA_PROMPT } from "../lib/radar-scan";
 import { retiredFeatureEnabled } from "../lib/retired-features";
 import { disabledCreationRequest, disabledCreationKind } from "../lib/disabled-creation";
@@ -110,7 +111,7 @@ const X_MENTION_PAGE_SIZE = 100;
 const X_MENTION_PAGES_PER_POLL = 1;
 const X_POLL_LEASE_MS = 15 * 60_000;
 const REFERENCED_IMAGE_FAILURE =
-  "Required: Could not prepare that image. Reply with the launch request using another image, or launch without artwork.";
+  "Could not prepare that image. Make a new launch post with your token details and attach a static logo, then tag @TheArgosBot.";
 const X_DISPATCH_BATCH_SIZE = 5;
 const X_DISPATCH_BATCH_DELAY_MS = 1_000;
 const MAX_X_REPLY_DEPTH = 6;
@@ -711,6 +712,9 @@ export const releasePollLease = internalMutation({
 export const reserveInteraction = internalMutation({
   args: {
     postId: v.string(),
+    rootPostId: v.optional(v.string()),
+    editIds: v.optional(v.array(v.string())),
+    sourceCreatedAt: v.optional(v.number()),
     authorXUserId: v.string(),
     authorVerified: v.optional(v.boolean()),
     text: v.string(),
@@ -739,9 +743,18 @@ export const reserveInteraction = internalMutation({
       .withIndex("by_post_id", (q) => q.eq("postId", args.postId))
       .unique();
     if (existing) return false;
+    const rootPostId = args.rootPostId ?? args.postId;
+    if (await ctx.db.query('xReplyInteractions').withIndex('by_root_post_id', q => q.eq('rootPostId', rootPostId)).first()) return false;
+    // Older interactions predate the edit-root index. Check every edit ID so
+    // deploying this guard cannot authorize another version of an old command.
+    for (const id of args.editIds ?? [rootPostId]) {
+      if (await ctx.db.query('xReplyInteractions').withIndex('by_post_id', q => q.eq('postId', id)).first()) return false;
+    }
+    const {editIds: _editIds, ...stored} = args;
     const now = Date.now();
     await ctx.db.insert("xReplyInteractions", {
-      ...args,
+      ...stored,
+      rootPostId,
       status: "received",
       ...(radarContinuationAuthorized ? { radarContinuationAuthorized: true } : {}),
       createdAt: now,
@@ -750,6 +763,11 @@ export const reserveInteraction = internalMutation({
     return true;
   },
 });
+
+export const sourceAuthority = internalQuery({args:{postId:v.string()},handler:async(ctx,{postId})=>{
+  const row=await ctx.db.query('xReplyInteractions').withIndex('by_post_id',q=>q.eq('postId',postId)).unique();
+  return row?{rootPostId:row.rootPostId??row.postId,sourceCreatedAt:row.sourceCreatedAt??xPostTimestamp(row.rootPostId??row.postId)}:null;
+}});
 
 export const updateInteraction = internalMutation({
   args: {
@@ -2387,6 +2405,9 @@ type XUrlEntity = { url: string; expanded_url?: string; unwound_url?: string };
 type Mention = {
   id: string;
   text: string;
+  created_at?: string;
+  edit_history_tweet_ids?: string[];
+  note_tweet?: { text: string; entities?: { urls?: XUrlEntity[] } };
   author_id: string;
   attachments?: { media_keys?: string[] };
   referenced_tweets?: Array<{
@@ -2553,7 +2574,7 @@ export const pollMentions = internalAction({
           // Reference IDs permit an explicit, launch-only image lookup. Referenced
           // text and the wider conversation are never retrieved or used as AI input.
           "tweet.fields":
-            "author_id,attachments,created_at,entities,referenced_tweets",
+            "author_id,attachments,created_at,entities,referenced_tweets,note_tweet,edit_history_tweet_ids",
           "media.fields": "media_key,type,url",
         });
         if (state?.newestSeenPostId)
@@ -2580,7 +2601,14 @@ export const pollMentions = internalAction({
             );
           throw error;
         }
-        mentions.push(...(page.data || []));
+        for (const item of page.data ?? []) {
+          // Stale posts are never newly admitted after a read outage. The cursor
+          // still advances over them; signed work has its own recovery journals.
+          try{
+            const authority=xPostAuthority(item);
+            if(authority.fresh)mentions.push(authority.post);
+          }catch{console.warn('x_post_not_admitted',{id:item.id,reason:'source_unavailable'});}
+        }
         if (xAutoIntakeGuardEnabled()) admissionFilters = await ctx.runMutation(internal.xReplies.observeIntakeTraffic, {
           postIds: (page.data || []).filter(m => !isXBotAuthor(m.author_id)).map(m => m.id),
         });
@@ -2771,6 +2799,9 @@ export const pollMentions = internalAction({
           internal.xReplies.reserveInteraction,
           {
             postId: mention.id,
+            rootPostId: xPostAuthority(mention).rootPostId,
+            editIds: xPostAuthority(mention).editIds,
+            sourceCreatedAt: xPostAuthority(mention).postedAt,
             authorXUserId: user.id,
             authorVerified: user.verified === true,
             text: directText,

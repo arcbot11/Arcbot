@@ -58,8 +58,9 @@ export async function prepareCreatorClaim(wallet:Address,token:Address) {
   return {...prepared,leg:"claim" as const,creatorClaim:{token,splitter:launch.splitter}};
 }
 /** Persist before signing; retries and the normal worker recover the same transaction. */
+export const creatorClaimId=(owner:string,wallet:string,requestId:string)=>'claim:'+createHash('sha256').update(JSON.stringify([owner,wallet.toLowerCase(),requestId])).digest('hex');
 export async function runCreatorClaim(owner:string,wallet:Address,requestId:string,token?:Address,sourceRequestId?:string,allowStart=true) {
-  const repo=repository(),id="claim:"+createHash("sha256").update(JSON.stringify([owner,wallet.toLowerCase(),requestId])).digest("hex");
+  const repo=repository(),id=creatorClaimId(owner,wallet,requestId);
   let tx=await repo.read<Transaction|null>({id});
   if(tx&&(tx.id!==id||tx.leg!=="claim"||tx.owner!==owner||tx.wallet.toLowerCase()!==wallet.toLowerCase()||token&&tx.creatorClaim?.token.toLowerCase()!==token.toLowerCase()))throw new FeeClaimError("Claim request changed. Start a new request.");
   if(!tx){

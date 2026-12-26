@@ -1,0 +1,39 @@
+import { LaunchError } from './policy';
+import { launchOperativeText, maskLaunchSpan } from './x-source';
+import { launchAdvancedFunding, launchMoney, launchSnipeSettings } from './x-settings';
+import { launchBuyAndLock } from './x-dev-lock';
+
+export const LAUNCH_BUY_ERROR='Specify one opening buy in dollars or USDC, for example: dev buy $25. Use “no dev buy” for no purchase.';
+const invalid = () => new LaunchError('DEV_BUY', LAUNCH_BUY_ERROR);
+const number = '(?:[0-9][0-9,]*(?:\\.[0-9]{1,6})?|\\.[0-9]{1,6})';
+
+/** The original post, never a model field, supplies purchase authority. */
+export function launchFundingFromX(text: string) {
+  const { source: cleaned } = launchSnipeSettings(text);
+  const advanced = launchAdvancedFunding(cleaned) ?? launchBuyAndLock(cleaned);
+  if (advanced) return advanced;
+  let source = launchOperativeText(cleaned);
+  const none = [...source.matchAll(/\b(?:no|zero|without(?:\s+an?)?)\s+(?:dev(?:eloper)?|initial|opening)\s+(?:buy|purchase)\b/gi)];
+  for (const m of none) source = maskLaunchSpan(source, m.index!, m.index! + m[0].length);
+  // Mask only complete tax declarations. A malformed declaration still fails
+  // tax validation; its percentage can never become a purchase amount.
+  source = source.replace(/\b(?:buy|sell)\s+tax\s*(?::|=|is)?\s*\d+(?:\.\d{1,2})?\s*%/gi, m => ' '.repeat(m.length));
+  const markers = [...source.matchAll(/\b(?:(?:dev(?:eloper)?|initial|opening)\s+(?:buy|purchase)|buy(?:\s*back)?|purchase)\b/gi)];
+  if (none.length > 1 || markers.length > 1 || none.length && markers.length) throw invalid();
+  if (!markers.length) return { amount: '0', index: -1, end: -1 };
+  const marker = markers[0];
+  const before = source.slice(Math.max(0, marker.index! - 40), marker.index!);
+  if (/\b(?:not|never|dont|don't|without|instead|unless|if|maybe)\b/i.test(before)) throw invalid();
+  const pattern = new RegExp('^' + marker[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*(?::|=|of|is)?\\s*(?:\\$\\s*(' + number + ')(?:\\s+USDC)?|(' + number + ')\\s+USDC)(?![\\w,]|\\.[0-9])', 'i');
+  const match = pattern.exec(source.slice(marker.index!));
+  if (!match) throw invalid();
+  const raw = match[1] ?? match[2];
+  const amount = /^0+(?:\.0+)?$/.test(raw) ? '0' : launchMoney(raw);
+  const end = marker.index! + match[0].length;
+  const tail = source.slice(end);
+  if (/^\s*(?:%|ETH\b|ARGUS\b|or\b|to\s+\$?\d|instead\b)/i.test(tail)
+    || /^\s*(?:[-–—/+*]|plus\b|minus\b)\s*\$?\s*\d/i.test(tail)
+    || /\b(?:actually|correction|make\s+(?:that|it)|instead|rather|unless|provided|if)\b/i.test(tail)
+    || /\$\s*\d|\b\d+(?:\.\d+)?\s+USDC\b/i.test(maskLaunchSpan(source,marker.index!,end))) throw invalid();
+  return { amount, index: marker.index!, end };
+}

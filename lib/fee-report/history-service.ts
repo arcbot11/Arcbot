@@ -39,7 +39,7 @@ export async function runFeeHistory(id: string) {
     return createPublicClient({chain: arcChain(isolated), transport: arcTransport(isolated)});
   });
   let preferred = 0;
-  const sources = binding.family === "portal8-escrow" ? [{address: binding.hook, topic: feeTopics.quote}] : [{address: binding.hook, topic: feeTopics.tax}, {address: binding.locker, topic: feeTopics.lp}];
+  const sources = binding.family === 'portal9-escrow' ? [{address:binding.hook,topic:feeTopics.portal9}] : binding.family === "portal8-escrow" ? [{address: binding.hook, topic: feeTopics.quote}] : [{address: binding.hook, topic: feeTopics.tax}, {address: binding.locker, topic: feeTopics.lp}];
   // An older event ABI must not silently produce a convincing zero total.
   for (const source of sources) {
     let code = await rpc.code(source.address as Address, BigInt(report.evidence!.blockNumber));

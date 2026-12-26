@@ -193,7 +193,7 @@ describe("read-only token fee reports", () => {
     expect(r.signals.unprocessedFees).toBe(false);
     expect(r.escrowBudgets?.holderLiability).toMatchObject({address: quote, raw: "7"});
     expect(r.allocationBps?.lock).toBe(0);
-    expect(feeReportLines(r).join("\n")).toContain("Automatic; no crank needed");
+    expect(feeReportLines(r).join("\n")).toContain("Automatic on trades; burn and liquidity execution is separate");
     expect(r.beneficiaries).toEqual([{ address: creator, shareBps: 10000 }]);
     expect(f.deps.verifyPortal8).toHaveBeenCalledWith(f.deps.rpc, head.number);
   });

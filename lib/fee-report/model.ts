@@ -44,7 +44,7 @@ export type FeeReport = {
   chainId: 5042;
   token: Address;
   status: "complete" | "partial" | "unsupported" | "unavailable";
-  family: "legacy-splitter" | "portal8-escrow" | null;
+  family: "legacy-splitter" | "portal8-escrow" | "portal9-escrow" | null;
   evidence: {
     blockNumber: string;
     blockHash: string;

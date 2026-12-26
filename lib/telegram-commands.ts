@@ -7,7 +7,7 @@ import { normalizeLeadingQuantity, normalizeTokenFirstBuy, hasMalformedNumericGr
 export const TELEGRAM_HELP = "Argos Bot\nYour Arc Chain wallet.\n\nUse the buttons or a full /command. Arc gas is paid in USDC. Token names accept a ticker or contract address. Sends require a full wallet address.";
 export const TELEGRAM_FORMATS: Record<string, string> = {
   fees: "Check Fees: send the token contract address or ticker.\nYou can also use /fees ARGOS.",
-  claim: "Claim Fees: send the token contract address or ticker.\nOne eligible crank, creator claim and bounded holder distribution. Argos pays gas; payouts go to registered recipients. Free with rate limits.\nYou can also use /claim ARGOS.",
+  claim: "Claim creator fees: send the token contract address or ticker. Your linked wallet pays network gas; fees go only to the registered recipients.\nYou can also use /claim ARGOS.",
   buy: "Buy Arc tokens:\n/buy 10 USDC ARGOS\n/buy $10 ARGOS\n\nPaired tokens use their quote asset when it covers a dollar buy, otherwise USDC. To choose the spend asset: /buy 100 ARGUS of BABYARGUS",
   sell: "Sell Arc tokens:\n/sell 100 ARGOS\n/sell $10 ARGOS\n/sell 50% ARGOS\n/sell all ARGOS\n\nReceive the token's trading asset: USDC for ordinary tokens, ARGUS for ARGUS-paired tokens.",
   swap: "Swap Arc tokens:\n/swap 100 ARGOS for TOKEN\n/swap $10 ARGOS for TOKEN\n/swap 50% ARGOS for TOKEN\n/swap all ARGOS for TOKEN",

@@ -11,6 +11,8 @@ import { otcWorkerUrl } from "../lib/project-config";
 import { PORTAL8 } from '../lib/launches/portal8';
 import {PORTAL9} from '../lib/launches/portal9';
 import {launchImageURI} from '../lib/launches/image';
+import {xPostTimestamp} from '../lib/x-post-authority';
+import {isTokenIndexExcluded} from '../lib/token-index-exclusions';
 const args={secret:v.string(),owner:v.string(),address:v.string(),requestId:v.string()};
 function rejectAcceptance(message:string):never{throw new ConvexError({acceptance:"rejected",message});}
 type Args={secret:string;owner:string;address:string;requestId:string};
@@ -58,6 +60,19 @@ export const finishMetadata=mutation({args:{...args,lease:v.string(),published:v
  else{metadata.status=metadata.imageUri?'pinned':'pending';delete metadata.lastError;delete metadata.nextAttemptAt;}
  await ctx.db.patch(row._id,{json:JSON.stringify(run),metadataLease:undefined,metadataUntil:undefined,metadataDueAt:run.status==='completed'&&!['published','failed'].includes(metadata.status)?metadata.nextAttemptAt??now:undefined,updatedAt:now});return run;
 }});
+/** Owner-authorized repair of off-chain metadata only; never resets launch steps. */
+export const retryMetadata=mutation({args,handler:async(ctx,a)=>{
+  await authorize(ctx,a,false);const row=await find(ctx,a);
+  if(!row||row.address.toLowerCase()!==a.address.toLowerCase())throw Error('Launch missing.');
+  const run=JSON.parse(row.json) as LaunchRun,now=Date.now();
+  if(run.status!=='completed'||!run.result||run.preview.portal.toLowerCase()!==PORTAL9.toLowerCase())throw Error('Metadata retry requires a confirmed launch.');
+  if(run.metadata?.status!=='failed'||(row.metadataUntil??0)>now)return run;
+  run.metadata={...run.metadata,status:run.metadata.imageUri?'pinned':'pending',attempts:0,nextAttemptAt:now};
+  delete run.metadata.lastError;
+  await ctx.db.patch(row._id,{json:JSON.stringify(run),metadataLease:undefined,metadataUntil:undefined,metadataDueAt:now,updatedAt:now});
+  await ctx.scheduler.runAfter(0,makeFunctionReference<'action'>('launchExecution:recover'),{owner:a.owner,address:a.address,requestId:a.requestId});
+  return run;
+}});
 export const accept=mutation({args:{...args,revision:v.number(),sourceRequestId:v.optional(v.string())},handler:async(ctx,a)=>{
   assertLaunchEnabled();const identity=await authorize(ctx,a),existing=await find(ctx,a);if(existing)return JSON.parse(existing.json) as LaunchRun;
   const draft=await ctx.db.query("launchDrafts").withIndex("by_owner_request",q=>q.eq("owner",a.owner).eq("requestId",a.requestId)).unique();
@@ -71,7 +86,7 @@ export const accept=mutation({args:{...args,revision:v.number(),sourceRequestId:
   if(a.sourceRequestId){
     const request=await ctx.db.query("walletRequests").withIndex("by_request_id",q=>q.eq("requestId",a.sourceRequestId!)).unique();
     if(!request||request.source!=="x"||request.ownerXUserId!==a.owner||request.kind!=="launch")throw Error("Launch command authorization changed.");
-    authorizationExpiresAt=Math.min(authorizationExpiresAt,Math.floor(request._creationTime)+LAUNCH_AUTHORIZATION_MS);
+    authorizationExpiresAt=Math.min(authorizationExpiresAt,Math.floor(request.sourceCreatedAt??xPostTimestamp(request.sourcePostId)??0)+LAUNCH_AUTHORIZATION_MS);
   }
   const run:LaunchRun={requestId:a.requestId,owner:a.owner,address:identity.address,input,preview,authorizationExpiresAt,status:"running",steps:[],metadata:{status:'pending',attempts:0},...(a.sourceRequestId?{sourceRequestId:a.sourceRequestId}:{})};
   try{assertLaunchAuthorization(run);}catch{rejectAcceptance("Launch authorization expired. Review a new draft before continuing.");}
@@ -108,16 +123,16 @@ export const reconcile=mutation({args,handler:async(ctx,a)=>{
     run.result=result;run.status="completed";delete run.note;
     const address=result.token.toLowerCase(),now=Date.now();
     const metadata={address,creator:run.address.toLowerCase(),portal:result.portal,feeDestination:run.input.feeDestination,name:run.input.name,symbol:run.input.symbol,image:run.input.imageURI,description:run.input.description,pair:run.input.pairToken,featured:false,launchHash:result.hash};
-    if(!await ctx.db.query("verifiedBotLaunches").withIndex("by_address",q=>q.eq("address",address)).unique())await ctx.db.insert("verifiedBotLaunches",{address,creator:run.address.toLowerCase(),symbol:run.input.symbol,json:JSON.stringify(metadata),createdAt:now});
+    if(!isTokenIndexExcluded(address)&&!await ctx.db.query("verifiedBotLaunches").withIndex("by_address",q=>q.eq("address",address)).unique())await ctx.db.insert("verifiedBotLaunches",{address,creator:run.address.toLowerCase(),symbol:run.input.symbol,json:JSON.stringify(metadata),createdAt:now});
     const indexed=await ctx.db.query("tokenRegistry").withIndex("by_normalized_address",q=>q.eq("normalizedAddress",address)).unique();
     const duplicate=await ctx.db.query("tokenRegistry").withIndex("by_symbol",q=>q.eq("symbol",run.input.symbol)).first();
-    if(!indexed&&!duplicate&&canIndexArcToken(address,run.input.symbol))await ctx.db.insert("tokenRegistry",{address,normalizedAddress:address,name:run.input.name,symbol:run.input.symbol,decimals:18,chainId:5042,active:true,pairCandidate:false,pairApproved:false,verifiedAt:now,updatedAt:now});
+    if(!indexed&&!duplicate&&!isTokenIndexExcluded(address)&&canIndexArcToken(address,run.input.symbol))await ctx.db.insert("tokenRegistry",{address,normalizedAddress:address,name:run.input.name,symbol:run.input.symbol,decimals:18,chainId:5042,active:true,pairCandidate:false,pairApproved:false,verifiedAt:now,updatedAt:now});
   }
   await ctx.db.patch(row._id,{status:run.status,json:JSON.stringify(run),updatedAt:Date.now(),...(run.status==='completed'&&run.preview.portal.toLowerCase()===PORTAL9.toLowerCase()&&run.metadata?.status!=='published'?{metadataDueAt:Date.now()}: {})});
   await finishDraft(ctx,a,run);
   return run;
 }});
-export const directory=query({args:{},handler:async ctx=>(await ctx.db.query("verifiedBotLaunches").order("desc").take(500)).map(r=>JSON.parse(r.json))});
+export const directory=query({args:{},handler:async ctx=>(await ctx.db.query("verifiedBotLaunches").order("desc").take(500)).filter(r=>!isTokenIndexExcluded(r.address)).map(r=>JSON.parse(r.json))});
 export const stopUnstarted=mutation({args:{...args,note:v.string()},handler:async(ctx,a)=>{
   await authorize(ctx,a,false);const row=await find(ctx,a);if(!row)throw Error("Launch missing.");const run=JSON.parse(row.json) as LaunchRun;
   if(run.status!=="running"){await finishDraft(ctx,a,run);return run;}
@@ -128,7 +143,7 @@ export const stopUnstarted=mutation({args:{...args,note:v.string()},handler:asyn
   }
   run.status="blocked";run.note=a.note.slice(0,300);await ctx.db.patch(row._id,{status:run.status,json:JSON.stringify(run),updatedAt:Date.now()});await finishDraft(ctx,a,run);return run;
 }});
-export const creatorTokens=query({args:{address:v.string()},handler:async(ctx,a)=>(await ctx.db.query("verifiedBotLaunches").withIndex("by_creator",q=>q.eq("creator",a.address.toLowerCase())).take(500)).map(r=>({address:r.address,symbol:r.symbol,creator:r.creator}))});
+export const creatorTokens=query({args:{address:v.string()},handler:async(ctx,a)=>(await ctx.db.query("verifiedBotLaunches").withIndex("by_creator",q=>q.eq("creator",a.address.toLowerCase())).take(500)).filter(r=>!isTokenIndexExcluded(r.address)).map(r=>({address:r.address,symbol:r.symbol,creator:r.creator}))});
 export const recover=internalAction({args:{owner:v.string(),address:v.string(),requestId:v.string()},handler:async(ctx,a)=>{
   const lease=await ctx.runMutation(makeFunctionReference<"mutation">("launchExecution:claimRecovery"),a);
   if(!lease)return;
@@ -154,11 +169,11 @@ export const releaseRecovery=internalMutation({args:{...recoveryArgs,lease:v.str
 }});
 export const directoryPage=query({args:{paginationOpts:paginationOptsValidator},handler:async(ctx,a)=>{
   const result=await ctx.db.query("verifiedBotLaunches").order("desc").paginate({...a.paginationOpts,numItems:Math.min(a.paginationOpts.numItems,200)});
-  return {...result,page:result.page.map(r=>({...JSON.parse(r.json),creator:r.creator}))};
+  return {...result,page:result.page.filter(r=>!isTokenIndexExcluded(r.address)).map(r=>({...JSON.parse(r.json),creator:r.creator}))};
 }});
 export const creatorTokensPage=query({args:{address:v.string(),paginationOpts:paginationOptsValidator},handler:async(ctx,a)=>{
   const result=await ctx.db.query("verifiedBotLaunches").withIndex("by_creator",q=>q.eq("creator",a.address.toLowerCase())).paginate({...a.paginationOpts,numItems:Math.min(a.paginationOpts.numItems,200)});
-  return {...result,page:result.page.map(r=>({address:r.address,symbol:r.symbol,creator:r.creator}))};
+  return {...result,page:result.page.filter(r=>!isTokenIndexExcluded(r.address)).map(r=>({address:r.address,symbol:r.symbol,creator:r.creator}))};
 }});
 /** Oldest running jobs rotate forward even when their worker cannot be reached. */
 export const sweep=internalMutation({args:{},handler:async ctx=>{

@@ -23,8 +23,8 @@ export function feeReportLines(report: FeeReport): string[] {
     `Arc block: ${report.evidence?.blockNumber}`,
     `Lifetime fees earned: ${amounts(report.lifetimeFeesEarned?.amounts ?? null)}`,
     ...(report.lifetimeFeesEarned?.scope ? [report.lifetimeFeesEarned.scope] : []),
-    report.family === "portal8-escrow"
-      ? "Fee allocation: Automatic; no crank needed"
+    report.family !== "legacy-splitter"
+      ? "Fee allocation: Automatic on trades; burn and liquidity execution is separate"
       : `Unprocessed: ${amounts(report.unallocated)}`,
     `Creator owed: ${amounts(report.creatorOwed)}`,
     `Liquidity reserved: ${amounts(report.liquidityReserved)}`,
@@ -51,8 +51,8 @@ export function feeReportSummary(report: FeeReport): string[] {
     `Token: ${report.token}`,
     `Lifetime fees earned: ${amounts(report.lifetimeFeesEarned?.amounts ?? null)}`,
     ...(report.lifetimeFeesEarned && report.family === "legacy-splitter" ? ["Excludes uncollected LP fees."] : []),
-    report.family === "portal8-escrow"
-      ? "Awaiting crank: Automatic allocation; no crank needed"
+    report.family !== "legacy-splitter"
+      ? "Fee allocation: Automatic on trades; burn and liquidity execution is separate"
       : `Awaiting crank: ${amounts(report.unallocated)}`,
     `Creator fees ready to claim: ${amounts(report.creatorOwed)}`,
     report.escrowBudgets ? `Holder rewards owed (quote units): ${amounts([report.escrowBudgets.holderLiability])}` : `Holder funds awaiting distribution: ${report.holderRewards ? amounts([report.holderRewards.available]) : "Not available"}`,

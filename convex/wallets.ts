@@ -57,6 +57,7 @@ import {
   normalizedRpcAddress,
 } from "../lib/address-normalization";
 import { isTokenIndexExcluded } from "../lib/token-index-exclusions";
+import { xPostTimestamp } from '../lib/x-post-authority';
 import { assertBuyTarget, NON_INDEXED_BUY_TARGET_MESSAGE } from "../lib/buy-target-policy";
 
 import { AUTOMATED_FEE_PAIR_ROUTES } from "../lib/automated-fee-pair-routes";
@@ -895,8 +896,12 @@ export const reserveWalletRequest = internalMutation({
         item.channel,
     );
     const now = Date.now();
+    const interaction=args.source==='x'?await ctx.db.query('xReplyInteractions').withIndex('by_post_id',q=>q.eq('postId',args.sourcePostId)).unique():null;
+    const sourceCreatedAt=args.source==='x'?(interaction?.sourceCreatedAt??xPostTimestamp(interaction?.rootPostId??args.sourcePostId)):null;
+    if(args.source==='x'&&args.kind==='launch'&&(!sourceCreatedAt||sourceCreatedAt>now+2000||now-sourceCreatedAt>30*60_000))throw Error('Your launch post expired. Make a new launch post and tag @TheArgosBot.');
     const id = await ctx.db.insert("walletRequests", {
       ...args,
+      ...(sourceCreatedAt?{sourceCreatedAt}:{}),
       ...(args.kind === "claim_fees" ? { vaultClaimVersion: 1 } : {}),
       ...(args.telegramUpdateId ? {} : parent?.telegramUpdateId ? { telegramUpdateId: parent.telegramUpdateId } : {}),
       ...(args.source ? {} : parent?.source ? { source: parent.source } : {}),
@@ -3875,8 +3880,9 @@ Your wallet: ${walletPageUrl(wallet.address, args.sourcePostId)}`,
       if(!command.feeRecipient && feeDestination)return {ok:false,message:'Unexpected fee recipient.'};
       command={...command,...(feeDestination?{feeDestination}:{}),launchSource:{text:args.text,imageURI:args.mediaUrl||launchImageFromText(args.text)}};
     }
+    const authority=source==='x'&&command.kind==='launch'?await ctx.runQuery(internal.xReplies.sourceAuthority,{postId:args.sourcePostId}):null;
     const requestId =
-      args.requestId || `x:${args.sourcePostId}:${command.kind}`;
+      args.requestId || `x:${authority?.rootPostId??args.sourcePostId}:${command.kind}`;
     const reserved = await ctx.runMutation(
       internal.wallets.reserveWalletRequest,
       {
@@ -7026,7 +7032,8 @@ export const authorizeArcCommand=action({args:{secret:v.string(),requestId:v.str
   if(!context?.wallet||context.wallet.status!=="active"||context.wallet._id!==request.walletId)throw new Error("Wallet authorization changed.");
   const command=JSON.parse(request.normalizedJson);
   if(command.chainId===8453&&request.source!=="telegram")throw new Error("Request is not authorized.");
-  return {owner:request.ownerXUserId,wallet:context.wallet.address,command:request.normalizedJson,createdAt:request._creationTime,source:request.source??"x",...(recoveryOnly?{recoveryOnly:true}:{})};
+  const createdAt=request.source==='x'?(request.sourceCreatedAt??xPostTimestamp(request.sourcePostId)??0):request._creationTime;
+  return {owner:request.ownerXUserId,wallet:context.wallet.address,command:request.normalizedJson,createdAt,source:request.source??"x",...(recoveryOnly?{recoveryOnly:true}:{})};
 }});
 
 export const continueArcCommand=internalAction({args:{requestId:v.string(),attempt:v.optional(v.number())},handler:async(ctx,args):Promise<CommandResult>=>{

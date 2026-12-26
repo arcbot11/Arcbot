@@ -128,6 +128,8 @@ export default defineSchema({
 
   xReplyInteractions: defineTable({
     postId: v.string(),
+    rootPostId: v.optional(v.string()),
+    sourceCreatedAt: v.optional(v.number()),
     authorXUserId: v.string(),
     authorVerified: v.optional(v.boolean()),
     walletLookupSuppressed: v.optional(v.boolean()),
@@ -187,6 +189,7 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_post_id", ["postId"])
+    .index("by_root_post_id", ["rootPostId"])
     .index("by_response_post_id", ["responsePostId"])
     .index("by_status", ["status"])
     .index("by_status_updated_at", ["status", "updatedAt"])
@@ -664,6 +667,7 @@ export default defineSchema({
     telegramUpdateId: v.optional(v.string()),
     requestId: v.string(),
     sourcePostId: v.string(),
+    sourceCreatedAt: v.optional(v.number()),
     ownerXUserId: v.string(),
     walletId: v.id("cryptoWallets"),
     kind: v.string(),

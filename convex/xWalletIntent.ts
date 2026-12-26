@@ -4,6 +4,7 @@ import { launchPairFromXText } from "../lib/launches/x-pair";
 import {launchBuyAndLock,launchTaxesFromX,withoutLaunchFundingSettings} from '../lib/launches/x-dev-lock';
 import {LAUNCH_SETTINGS_ERROR} from '../lib/launches/x-settings';
 import {launchDescriptionFromX,launchOperativeText} from '../lib/launches/x-source';
+import {launchFundingFromX,LAUNCH_BUY_ERROR} from '../lib/launches/x-funding';
 import { launchAllocationFromXText, withoutLaunchAllocation } from "../lib/launches/x-allocation";
 import { X_INTENT_CLASSIFIER_PROMPT, currentXExtractorPrompt } from "../lib/x-intent-prompt";
 import { retiredSocialRequest, retiredSocialKind } from "../lib/retired-social-commands";
@@ -38,6 +39,7 @@ const PERSISTED_HELP_TOPICS = new Set<WalletHelpTopic>(["capabilities", "wallet"
 // Rejections must survive the same durable-intent boundary as executable
 // commands. Only reviewed literal messages are admitted, never model prose.
 const PERSISTED_REJECTIONS=new Set([
+  LAUNCH_BUY_ERROR,
   LAUNCH_SETTINGS_ERROR,
   'Use snipe exempt: 0x...; with up to 25 distinct wallet addresses.',
   'Specify one positive snipe exemption list.',
@@ -91,7 +93,7 @@ export function walletHelpMessage(topic: WalletHelpTopic) {
     send: "Send: amount, token, recipient. Use a full wallet address. Review all three before submitting.",
     buy_sell: "Buy: USDC amount and token. Sell: token amount and token. Swap: amount, input token, output token. Arc gas is paid in USDC.",
     burn: "Burn: amount and token. Burns are permanent. A combined buy and burn requires both actions in the command.",
-    launch: "Tag @TheArgosBot with a name, ticker and logo. Example: Launch Example Token ticker EXAMPLE, dev buy 25 USDC, allocation all to creator. A complete command starts the launch. Guide: https://www.argosbot.io/how-to-launch",
+    launch: "Launch on X: tag @TheArgosBot with a name, ticker and attached logo. Optional: buy and lock $25 for 30 days. Pairs, reward splits and installment vesting are supported. A complete post starts the launch. Guide: https://www.argosbot.io/how-to-launch",
     pairs: "",
     fees: "",
   };
@@ -312,7 +314,7 @@ function fieldsAreGrounded(text: string, command: WalletCommand) {
       && (!command.twitter || normalizedUrlIsGrounded(text, command.twitter, "twitter"))
       && (!command.telegram || normalizedUrlIsGrounded(text, command.telegram, "telegram"))
       && (!command.pairToken || (command.pairToken === "USDC" && launchPairFromXText(text) === "USDC") || identifierIsGrounded(text, command.pairToken) || identifierAppearsAsKnownLaunchPair(text, command.pairToken))
-      && (!command.devBuy || amountIsGrounded(launchOperativeText(text), command.devBuy.amount));
+      && command.devBuy?.amount === launchFundingFromX(text).amount;
   }
   return true;
 }
@@ -1014,7 +1016,7 @@ export async function parseXWalletIntent(text: string, hasImage: boolean, diagno
   if(!hasPromptInjection(text)&&!hasNonExecutableFraming(text)){const fee=feeRequest(text);if(fee)return {kind:"command",command:fee};}
   if (retiredSocialRequest(text)) return {kind:"irrelevant"};
   if (disabledCreationRequest(text)) return { kind: "irrelevant" };
-  if(LAUNCH_EXECUTION_ENABLED && /\b(?:launch|deploy)\b/i.test(text)){try{launchPairFromXText(text);launchBuyAndLock(text);launchTaxesFromX(text);launchAllocationFromXText(text);}catch(error){if(error instanceof LaunchError)return {kind:"command",command:{kind:"unknown",reason:error.message}};throw error;}}
+  if(LAUNCH_EXECUTION_ENABLED && /\b(?:launch|deploy)\b/i.test(text)){try{launchPairFromXText(text);launchFundingFromX(text);launchBuyAndLock(text);launchTaxesFromX(text);launchAllocationFromXText(text);}catch(error){if(error instanceof LaunchError)return {kind:"command",command:{kind:"unknown",reason:error.message}};throw error;}}
   if (hasMalformedNumericGrouping(text)) return { kind: "unknown_wallet" };
   const burnedInquiry = parseWalletCommand(text);
   if (burnedInquiry.kind === "show_burned") return { kind: "command", command: burnedInquiry };

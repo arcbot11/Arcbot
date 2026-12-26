@@ -252,7 +252,11 @@ async function advanceTransactionAttempt(id:string,receiptOnly:boolean,lease?:st
     }
     if(record.leg==="claim"){
       if(record.chainId!==5042||!record.creatorClaim)throw Error("Invalid creator claim.");
-      if(record.creatorClaim.sponsored){
+      if(record.creatorClaim.vesting){
+        const vesting=await import('../launches/vesting');
+        try{await vesting.verifyVestingTransaction(record,createArcRpc(arcConfigFromEnv()),BigInt(snapshot.block),tx);}
+        catch(error){if(error instanceof vesting.VestingError)throw new WalletChangeError('claim_entitlement_changed');throw error;}
+      }else if(record.creatorClaim.sponsored){
         await (await import("../fee-report/execution")).verifySponsoredFee(record);
       }else if(record.creatorClaim.reward){
         await (await import("../launches/reward-service")).verifyRewardTransaction(record,BigInt(snapshot.block));
@@ -301,7 +305,11 @@ async function advanceTransactionAttempt(id:string,receiptOnly:boolean,lease?:st
     }
     if(receipt.status==="success"&&record.leg==="claim"){
       if(!record.creatorClaim||!settlement)throw Error("Claim verification terms missing.");
-      if(record.creatorClaim.sponsored){
+      if(record.creatorClaim.vesting){
+        const vesting=await import('../launches/vesting');
+        vesting.assertVestingCall(record.wallet,record.creatorClaim.splitter,record.creatorClaim.vesting,tx);
+        settlement.claims=vesting.vestingReleaseAmounts(record.wallet,record.creatorClaim.token,record.creatorClaim.vesting,receipt.logs);
+      }else if(record.creatorClaim.sponsored){
         (await import("../fee-report/calls")).assertSponsoredTransaction(record);
         if(record.creatorClaim.sponsored.phase==="creator") {
           const terms=record.creatorClaim.sponsored;

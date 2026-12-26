@@ -9,12 +9,12 @@ import { PersistentNotices, usePersistentNotices } from "./PersistentNotices";
 import { ActiveStatus } from "./ActiveStatus";
 import { LaunchReview } from "./LaunchReview";
 import { parseAllocation } from "@/lib/launches/allocation";
-import { awaitingLaunchAcceptance, launchTrackingId, canStartNewLaunchDraft } from "@/lib/launches/tracking";
+import { awaitingLaunchAcceptance, launchTrackingId, canStartNewLaunchDraft, launchMetadataMessage } from "@/lib/launches/tracking";
 import { currentLaunchPreview, draftForm, emptyLaunchForm, formInput, type LaunchDraft, type LaunchForm } from "@/lib/launches/form";
 import styles from "./LaunchPreparation.module.css";
 
 type Write = { action: "create" | "update"; requestId: string; revision?: number; input: ReturnType<typeof formInput> }
-  | { action: "prepare" | "cancel" | "resume"; requestId: string }
+  | { action: "prepare" | "cancel" | "resume" | "retry_metadata"; requestId: string }
   | {action:"execute";requestId:string;revision:number};
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function remember(requestId: string | null, awaitingExecution = false, wallet?:string) {
@@ -28,7 +28,7 @@ export function LaunchPreparation({preparationEnabled=true}:{preparationEnabled?
   const session = useWalletSession();
   if (!session) return <p role="status">Checking sign-in…</p>;
   if (!session.authenticated || !session.walletAddress || session.needsReauth) return <WalletSignInButton
-    className="button" destination="/wallet/launch">Sign in to prepare a token</WalletSignInButton>;
+    className="button" destination="/wallet/launch">Sign in to view your launch</WalletSignInButton>;
   // A different wallet gets a fresh controller; old async responses cannot cross accounts.
   return <LaunchEditor key={`${session.provider}:${session.walletAddress}`} session={session} preparationEnabled={preparationEnabled} />;
 }
@@ -70,7 +70,7 @@ function LaunchEditor({ session, preparationEnabled }: { session: WalletSession;
     const timer=setInterval(()=>void reload(id,true),3000);return()=>clearInterval(timer);
     // The account-scoped controller owns the poll and prevents overlapping requests.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[draft?.requestId,draft?.run?.status,uncertainId]);
+  },[draft?.requestId,draft?.run?.status,draft?.run?.metadata?.status,uncertainId]);
   async function reload(id = pending?.requestId ?? draft?.requestId, quiet=false) {
     if (!id || request.current) return;
     const controller = new AbortController(); request.current = controller; setBusy("Loading draft");
@@ -84,7 +84,8 @@ function LaunchEditor({ session, preparationEnabled }: { session: WalletSession;
       const result = await response.json();
       if (!response.ok) throw Error(result.error ?? "Draft could not be loaded.");
       if (!alive.current || controller.signal.aborted) return;
-      accept(result); if(result.run?.status==="completed")notify("Launch confirmed.");else if(!quiet)notify("Draft loaded.");
+      const justConfirmed=result.run?.status==='completed'&&draft?.run?.status!=='completed';
+      accept(result); if(justConfirmed)notify("Launch confirmed.");else if(!quiet)notify("Launch status loaded.");
     } catch (e) { if (alive.current && !controller.signal.aborted) notify(e instanceof Error && !/AbortError|TimeoutError/.test(e.name) ? e.message : "Draft could not be loaded. Try again."); }
     finally { if (request.current === controller) request.current = null; if (alive.current) setBusy(""); }
   }
@@ -162,7 +163,8 @@ function LaunchEditor({ session, preparationEnabled }: { session: WalletSession;
       </form>
       <div className={styles.actions}>
         {preparationEnabled && LAUNCH_EXECUTION_ENABLED && preview && !dirty && <div><p className={styles.hint}>{walletLabel}. This wallet receives creator rewards.</p><button type="button" disabled={!!(busy||pending||uncertainId)} onClick={()=>void write({action:"execute",requestId:draft!.requestId,revision:draft!.revision})}>Confirm launch</button></div>}
-        {draft?.run && <p role="status">{draft.run.status === "completed" ? <>Launch confirmed. <a href={`https://argus.world/token/${draft.run.result?.token}`}>View token</a>{draft.input.portalVersion===9&&draft.run.metadata?.status!=='published'?' Artwork and links are still syncing on Argus.':''}</> : draft.run.note ?? "Launch processing…"}</p>}
+        {draft?.run && <p role="status">{draft.run.status === "completed" ? <>Launch confirmed. <a href={`https://argus.world/token/${draft.run.result?.token}`}>View token</a>{draft.input.portalVersion===9?` ${launchMetadataMessage(draft.run.metadata?.status)}`:''}</> : draft.run.note ?? "Launch processing…"}</p>}
+        {draft?.run?.status==='completed'&&draft.run.metadata?.status==='failed'&&<button type="button" disabled={Boolean(busy||pending)} onClick={()=>void write({action:'retry_metadata',requestId:draft.requestId})}>Retry artwork and links</button>}
         {validDraft && <button className="button" type="button" disabled={Boolean(busy || pending || uncertainId || dirty)} onClick={() => void write({ action: "prepare", requestId: draft.requestId })}>Check launch estimate</button>}
         {validDraft && <button type="button" disabled={Boolean(busy || (pending&&!uncertainId))} onClick={() => void write({ action: "cancel", requestId: draft.requestId })}>{uncertainId ? "Cancel unaccepted draft" : "Cancel draft"}</button>}
         {(draft || pending) && <button type="button" disabled={Boolean(busy)} onClick={() => void reload()}>Reload saved draft</button>}

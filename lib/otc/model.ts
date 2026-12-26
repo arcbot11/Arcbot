@@ -70,7 +70,7 @@ export type Transaction = { kind: "transaction"; id: string; owner: string; wall
   swapOutput?: {token:string;minimum:string;recipient?:string;inputToken?:string;inputAmount?:string};
   launchStep?: import("../launches/execution-types").LaunchStepTerms;
   bridgeStep?: import("../bridge/contracts").Prepared;
-  creatorClaim?: {token:string;splitter:string;portal8?:import("../launches/portal8-claims").Portal8Claim;portal9?:import('../launches/portal9-claims').Portal9Claim;reward?:import("../launches/reward-call").RewardTerms;sponsored?:import("../fee-report/jobs").SponsoredFeeTerms};
+  creatorClaim?: {token:string;splitter:string;vesting?:import('../launches/vesting').VestingRelease;portal8?:import("../launches/portal8-claims").Portal8Claim;portal9?:import('../launches/portal9-claims').Portal9Claim;reward?:import("../launches/reward-call").RewardTerms;sponsored?:import("../fee-report/jobs").SponsoredFeeTerms};
   settlement?: {launch?:import("../launches/execution-types").VerifiedLaunch;gasWei:string;output?:{raw:string;decimals?:number};claims?:Array<{token:string;raw:string}>};
   /** Read-only observation; not a settled transaction or permission to release holds. */
   confirmation?: {status:"success"|"reverted";blockNumber:string};

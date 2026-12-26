@@ -1,5 +1,6 @@
 "use client";
 import {CreatorFeeClaims} from "./CreatorFeeClaims";
+import {DeveloperLocks} from './DeveloperLocks';
 import {BaseTokenBalances} from "./BaseTokenBalances";
 import { BASE_USDC } from "@/lib/base/usdc";
 import { displayEth } from "@/lib/amount-display";
@@ -129,6 +130,7 @@ export function WalletDashboard({address}:{address?:string}){
     <div className="otc-wallet-balances">{balanceCard(5042)}</div>
     {session.walletAddress&&<ArcTokenBalances address={session.walletAddress} refreshKey={holdingsRefresh} onTrade={selectHoldingTrade} busy={busy}/>}
     {session.walletAddress&&<CreatorFeeClaims key={session.walletAddress} wallet={session.walletAddress} onComplete={()=>{setHoldingsRefresh(value=>value+1);void refresh();}}/>}
+    {session.walletAddress&&<DeveloperLocks key={`locks:${session.walletAddress}`} wallet={session.walletAddress} onComplete={()=>{setHoldingsRefresh(value=>value+1);void refresh();}}/>}
     <div className="otc-wallet-balances">{balanceCard(8453)}</div>
     {data?.baseUsdc?.balance!=null&&(BigInt(data.baseUsdc.balance)>0n||tab==="withdraw"&&asset==="usdc")&&<div className="otc-wallet-balances"><article><p className="arc-kicker">BASE / USDC</p><h2>{units(data.baseUsdc.balance)} <small>USDC</small></h2><p className="otc-fine">Base ETH is required for gas.</p>{tab==="withdraw"&&asset==="usdc"?<div className="base-withdraw-controls"><div className="otc-panel-title"><button type="button" className="otc-inline-button" disabled={busy} onClick={()=>{setTab("buy");setChain(5042);setAsset("native");setQuote(null);}}>Close withdrawal ×</button></div>{sendControls}<PersistentNotices notices={notices} dismiss={dismiss}/></div>:<button className="arc-button" disabled={busy||data.baseUsdc.available==null||BigInt(data.baseUsdc.available)<=0n} onClick={()=>{setTab("withdraw");setChain(8453);setAsset("usdc");setAmount("");setRecipient("");setQuote(null);}}>Withdraw USDC</button>}</article></div>}
     {session.walletAddress&&<BaseTokenBalances key={session.walletAddress} address={session.walletAddress} refreshKey={holdingsRefresh} busy={busy} onWithdraw={holding=>{if(busy)return;setTab("withdraw");setChain(8453);setAsset("token");setToken(holding.address);setBaseTokenSymbol(holding.symbol);setSendUnit("tokens");setAmount("");setRecipient("");setQuote(null);}}>

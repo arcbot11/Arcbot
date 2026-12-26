@@ -35,9 +35,9 @@ it("uses only the recorded splitter's claim events and correct recipient",()=>{
   expect(claimedAmounts(wallet,splitter,[{...log,address:token}])).toEqual([]);
   expect(()=>claimedAmounts(token,splitter,[log])).toThrow("recipient mismatch");
 });
-it("hides the Telegram claim control until creator eligibility is verified",()=>{
+it("offers the explicit Telegram fee request while rejecting recipient overrides",()=>{
   const state={native:{},link:null,selected:"tg"};
-  expect(JSON.stringify(telegramMenu(state,true,false))).not.toContain("/claim");
+  expect(JSON.stringify(telegramMenu(state,true,false))).toContain("/claim");
   expect(JSON.stringify(telegramMenu(state,false,true))).toContain("/claim");
   expect(telegramWalletCommand("claim","ARGOS")).toEqual({kind:"claim_fees",token:"ARGOS"});
   expect(telegramWalletCommand("claim",`ARGOS to ${wallet}`)).toBeNull();

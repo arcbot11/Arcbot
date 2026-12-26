@@ -17,7 +17,7 @@ Buy means spend an explicit dollar budget or explicit quote-token amount on the 
 
 A token-to-token swap requires an amount, two explicitly identified assets and clear input/output roles. "Swap 100 ARGOS into USDC", "convert half my ARGOS to OTHER" and "exchange $10 of ARGOS for OTHER" express swaps. Dollar values, token quantities and percentages are distinct units; all means the full balance of the named asset. Amounts may be written as number words or exact fractions. Missing information must remain missing for the extractor to reject; never fill it from previous messages, the bot name or a default ticker.
 
-A launch creates the explicitly named token. An optional initial or developer buy and a reward split belong to that single launch, not separate trading commands. Launch pairs are USDC by default, ARGUS, ARCASH, EURC, cirBTC, WETH, or XAUM. Questions about launching receive launch help.
+A launch creates the explicitly named token. An optional opening buy, buy-and-lock or installment vesting schedule and reward split belong to that single launch, not separate trading commands. Launch pairs are USDC by default, ARGUS, EURC, cirBTC, XAUM, bUSDC-EURC or bUSDC-ARGUS. Supply-percentage buys need an explicit maximum dollar spend and a USDC pair. Questions about launching receive launch help.
 
 Only buy_and_send and buy_and_burn combine actions: an explicit buy followed by sending its output to the named destination, or burning its output. Buying and selling immediately, two separate buys, or buying one token and burning existing holdings of another are not supported combined operations.
 
@@ -43,7 +43,7 @@ Examples:
 export function currentXExtractorPrompt(operation: string): string | null {
   const instructions: Record<string, string> = {
     check_fees: 'Return kind check_fees and the explicitly named token. Read-only fee report.',
-    claim_fees: 'Return kind claim_fees with optional token only if explicitly named. Request the sponsored fee workflow for that token: one eligible crank, creator claim and bounded holder distribution. Do not infer a token or recipient. The service pays gas; on-chain recipients receive payouts.',
+    claim_fees: 'Return kind claim_fees with optional token only if explicitly named. This claims creator fees from the authenticated author’s wallet, which pays network gas. Do not infer a token or recipient, request a crank, or promise holder distribution.',
     create_wallet: 'Return kind create_wallet, with no transaction fields.',
     show_wallet: 'Return kind show_wallet, with no transaction fields. A request for the author\'s wallet or deposit address qualifies.',
     show_balance: 'Return kind show_balance with token only if the user explicitly named a token. "Show my holdings" has no token. Ordinary words like assets or balance are not tickers.',
