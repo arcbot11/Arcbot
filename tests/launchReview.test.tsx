@@ -38,6 +38,12 @@ it("shows actual prepared funding and gas when a full simulation passed", () => 
     predictedToken: "0x2222", steps: [{ kind: "launch" }] } as unknown as LaunchPreview);
   expect(html).toContain("Simulation passed"); expect(html).toContain("0.155858648 USDC"); expect(html).toContain("30.155858648 USDC");
 });
+it('shows the full measured sequence budget before setup and lists paired funding separately',()=>{
+ const html=render({status:'needs_setup',availableWei:'1000000000000000000',gasWei:'393378000000000000',requiredWei:'393378000000000000',setupFundingWei:'393378000000000000',predictedToken:'0x2222',steps:[{kind:'approval'},{kind:'launch'}],funding:{simulation:'sequential',pairSymbol:'EURC',pairDecimals:6,requiredPairRaw:'9814'}} as unknown as LaunchPreview);
+ expect(html).toContain('0.393378 USDC');expect(html).toContain('0.009814 EURC');
+ expect(html).toContain('full setup and launch sequence was simulated');expect(html).not.toContain('Pending setup simulation');
+ expect(html).not.toContain('Simulation passed');
+});
 it("labels the setup funding buffer separately from actual estimated gas",()=>{
   const html=render({status:"needs_setup",availableWei:"100000000000000000000",gasWei:null,requiredWei:null,setupFundingWei:"10120000000000000000",
     predictedToken:"0x2222",steps:[{kind:"approval"},{kind:"launch"}]} as unknown as LaunchPreview);

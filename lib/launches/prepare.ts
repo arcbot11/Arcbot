@@ -1,6 +1,7 @@
 import { launchQuote, assertLaunchQuote, type LaunchQuote } from "./quote";
 import { PORTAL8, preparePortal8 } from './portal8';
 import {PORTAL9,preparePortal9,type Portal9Terms} from './portal9';
+import type {LaunchFunding} from './funding';
 import { launchReadCache } from "./read-cache";
 import { tradeSimulationFailure } from "../arc/trade-errors";
 import { verifyLaunchHookStore } from "./hook-review";
@@ -17,6 +18,7 @@ import { approvalAbi, configAbi, LAUNCH_DEFAULTS, LAUNCH_REGISTRY, LAUNCH_REWARD
 export type LaunchReadRpc = Omit<ArcRpc, "broadcast" | "receipt">;
 export type LaunchStep = { kind: "rewards" | "approval" | "launch"; call: ArcCall; estimatedGas?: string; gas: string | null; gasWei: string | null };
 export type LaunchPreview = {
+  funding?:LaunchFunding;
   portal9?:Portal9Terms;
   portalEconomics?: {start:string;bond:string;minSeedPpm:number};
   quote?: LaunchQuote; image?: LaunchImageEvidence;

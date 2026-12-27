@@ -34,7 +34,7 @@ export async function runSocialLaunch(auth:{owner:string;wallet:string;source:st
       try{
         const image=await verifyLaunchImage(input.imageURI),identity=launchIdentity(auth.owner,auth.wallet),config=arcConfigFromEnv();
         const wallet=await repository().read<Wallet|null>({id:walletId(5042,auth.wallet)});
-        const preview=await prepareLaunch({identity,input,tokenSalt:draft.tokenSalt,image,config,rpc:createArcRpc(config),reservedWei:wallet?locked(wallet):0n,activeTransaction:!!wallet?.activeTx,preferUsdcAuthorization:true,authorizationDeadline:Math.floor(auth.createdAt)+ARC_COMMAND_AUTHORIZATION_MS});
+        const preview=await prepareLaunch({identity,input,tokenSalt:draft.tokenSalt,image,config,rpc:createArcRpc(config),reservedWei:wallet?locked(wallet):0n,activeTransaction:!!wallet?.activeTx,authorizationDeadline:Math.floor(auth.createdAt)+ARC_COMMAND_AUTHORIZATION_MS});
         draft=await mutation("savePreview",{revision:draft.revision,prepareToken:lease.prepareToken,previewJson:serialize(preview)});
       }finally{await mutation("endPreparation",{prepareToken:lease.prepareToken}).catch(()=>undefined);}
     }

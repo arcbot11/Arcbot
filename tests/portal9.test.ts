@@ -1,5 +1,5 @@
 import {expect,it,vi} from 'vitest';
-import {decodeAbiParameters,decodeFunctionData,encodeAbiParameters,encodeFunctionData,encodeFunctionResult,getAbiItem,hashDomain,toHex,zeroAddress,zeroHash,type AbiFunction,type Address,type Hex} from 'viem';
+import {decodeAbiParameters,decodeFunctionData,encodeAbiParameters,encodeFunctionData,encodeFunctionResult,getAbiItem,hashDomain,parseAbi,toHex,zeroAddress,zeroHash,type AbiFunction,type Address,type Hex} from 'viem';
 import {privateKeyToAccount} from 'viem/accounts';
 import {usdcAuthorizationAbi,portal9LaunchDigest,checkedPortal9Authorization} from '../lib/launches/portal9-authorization';
 import {parseNewLaunchInput,parseLaunchInput,parseStoredLaunchInput} from '../lib/launches/input';
@@ -11,6 +11,7 @@ import {prepareLaunch,type LaunchReadRpc} from '../lib/launches/prepare';
 import {launchCall,launchNativeSpend} from '../lib/launches/execution-checks';
 import {approvalAbi} from '../lib/launches/contracts';
 import type {ArcConfig} from '../lib/arc/config';
+import type {ArcSimulationBlock} from '../lib/arc/simulation';
 vi.mock('viem',async original=>{const real=await original<typeof import('viem')>();const d=(await import('../lib/launches/portal9-deployment.json')).default;return {...real,keccak256:(v:Hex)=>v.startsWith('0xffee')?Object.values(d.codeHashes)[Number(BigInt(v)&255n)]:real.keccak256(v)};});
 const creator='0x1111111111111111111111111111111111111111' as Address,token='0x2222222222222222222222222222222222222222' as Address,escrow='0x3333333333333333333333333333333333333333' as Address;
 const fields={name:'Example',symbol:'EX',imageURI:'https://pbs.twimg.com/media/example.jpg'},salt=toHex(123,{size:32});
@@ -60,12 +61,13 @@ function fixture(){
  });
  const rpc:LaunchReadRpc={call,chainId:async()=>5042,block:async(number=10n)=>({number,hash:blockHash,timestamp:BigInt(Math.floor(now/1000))}),code:async address=>{if(state.delegated&&address.toLowerCase()===creator.toLowerCase())return '0xef0100'+'12'.repeat(20) as Hex;const i=Object.values(deployment.addresses).findIndex(a=>a.toLowerCase()===address.toLowerCase());return i<0?'0x':state.badCode?'0x1234':toHex(0xffee00+i) as Hex;},balance:async()=>state.balance,nonce:async(_a,p)=>p?state.pending:1,fees:async()=>({maxFeePerGas:10_000_000_000n,maxPriorityFeePerGas:1n}),decimals:async()=>6,tokenBalance:async()=>10n**30n,estimateGas:async tx=>tx.to===PORTAL9?8000000n:60000n};
  const config:ArcConfig={rpcUrl:'https://unused.invalid',rpcFallbackUrls:[],readOnlyRpcUrls:[],checkpointNumber:1n,checkpointHash:blockHash,maxGas:5000000n,maxFeePerGas:100000000000n,maxHeadAgeSeconds:30};
+ rpc.simulate=vi.fn(async(blocks:readonly ArcSimulationBlock[],parent:bigint)=>Promise.all(blocks.map(async(block,i)=>({number:parent+BigInt(i)+1n,parentHash:blockHash,calls:await Promise.all(block.calls.map(async tx=>({success:true,gasUsed:await rpc.estimateGas(tx,parent),data:await call(tx)})))}))));
  return {state,call,options:{identity:{owner:'1',address:creator},input:parseNewLaunchInput(fields),tokenSalt:salt,rpc,config,reservedWei:0n,activeTransaction:false,now}};
 }
 it('prepares, signs and resimulates one exact USDC launch without approvals',async()=>{
  const f=fixture(),test=privateKeyToAccount(('0x'+'12'.repeat(32)) as Hex);f.options.identity.address=test.address;
  const p=await prepareLaunch({...f.options,preferUsdcAuthorization:true,authorizationDeadline:Math.floor(f.options.now)-300000+1800000});
- expect(p.status).toBe('needs_setup');expect(p.steps.map(s=>s.kind)).toEqual(['launch']);expect(p.steps[0].gas).toBeNull();
+ expect(p.status).toBe('needs_setup');expect(p.steps.map(s=>s.kind)).toEqual(['launch']);expect(BigInt(p.steps[0].gas!)).toBeGreaterThan(0n);expect(p.funding?.simulation).toBe('sequential');
  expect(BigInt(p.portal9!.deadline)*1000n).toBeLessThanOrEqual(BigInt(f.options.now+1500000));
  const typed=await checkedPortal9Authorization(f.options.rpc,BigInt(p.block),f.options.input,test.address,p.tokenSalt,p.hookSalt,p.quote!,p.portal9!),signature=await test.signTypedData(typed);
  const ready=await prepareLaunch({...f.options,verifiedHook:p,frozenQuote:p.quote,usdcAuthorization:signature});
@@ -85,6 +87,58 @@ it('prepares a zero-opening-buy launch and reserves seed separately from gas',as
  const params=decodeFunctionData({abi:portal9Abi,data:p.steps[1].call.data}).args![0] as any;
  expect(params.payout).toEqual({mode:0,wallet:creator,split:[],provider:zeroHash,subject:0n});expect(params.openingBuyQuote).toBe(0n);expect(params.openingBuyRecipient).toBe(zeroAddress);
  expect(launchNativeSpend(p.steps[1].call)).toBe(10500n*10n**12n);expect(portal9NativeSpend(p.quote!,p.portal9!)).toBe(10500n*10n**12n);
+});
+it('admits a wallet below the former fixed reserve when the full simulation is affordable',async()=>{
+ const f=fixture();f.state.balance=200000000000000000n;
+ const p=await prepareLaunch(f.options);
+ expect(p.gasWei).toBe('100750000000000000');expect(p.requiredWei).toBe('111250000000000000');
+ expect(p.setupFundingWei).toBe(p.requiredWei);expect(p.steps[1].estimatedGas).toBe('8000000');
+ expect(f.options.rpc.simulate).toHaveBeenCalledTimes(1);
+});
+it('reports the measured total and shortfall before accepting an underfunded launch',async()=>{
+ const f=fixture();f.state.balance=100000000000000000n;
+ await expect(prepareLaunch(f.options)).rejects.toMatchObject({code:'LAUNCH_FUNDS',message:expect.stringContaining('Launch requires 0.11125 USDC total')});
+ await expect(prepareLaunch(f.options)).rejects.toThrow('Add 0.01125 USDC');
+});
+it('does not send a funding quote from a changed parent block, even when funds are insufficient',async()=>{
+ const f=fixture();f.state.balance=100000000000000000n;const block=f.options.rpc.block;
+ f.options.rpc.block=async number=>number===10n?{...await block(number),hash:zeroHash}:block(number);
+ await expect(prepareLaunch(f.options)).rejects.toMatchObject({code:'BLOCK_CHANGED'});
+});
+it('includes the complete developer buy and launch fee in the required total',async()=>{
+ const f=fixture();f.options.input=parseNewLaunchInput({...fields,devBuyUSDC:'25'});f.state.fee=1000000n;
+ const p=await prepareLaunch(f.options);expect(p.requiredWei).toBe('26111250000000000000');
+});
+it('refreshes the simulated gas and current fee quote for every preparation',async()=>{
+ const f=fixture(),first=await prepareLaunch(f.options);
+ f.options.rpc.fees=async()=>({maxFeePerGas:20_000_000_000n,maxPriorityFeePerGas:1n});
+ const second=await prepareLaunch(f.options);
+ expect(BigInt(second.gasWei!)).toBe(BigInt(first.gasWei!)*2n);expect(f.options.rpc.simulate).toHaveBeenCalledTimes(2);
+});
+it('fails closed rather than using a fixed funding reserve when sequential simulation is unavailable',async()=>{
+ const f=fixture();f.options.rpc.simulate=undefined;
+ await expect(prepareLaunch(f.options)).rejects.toMatchObject({code:'SIMULATION_UNAVAILABLE'});
+});
+it.each(['reverted','missing','wrong-parent'] as const)('does not admit an invalid full simulation: %s',async kind=>{
+ const f=fixture(),original=f.options.rpc.simulate!;
+ f.options.rpc.simulate=async(...args)=>{const result=await original(...args);if(kind==='reverted')result[0].calls.at(-1)!.success=false;if(kind==='missing')result[0].calls.pop();if(kind==='wrong-parent')result[0].parentHash=zeroHash;return result;};
+ await expect(prepareLaunch(f.options)).rejects.toMatchObject({code:kind==='reverted'?'SIMULATION_REVERTED':'SIMULATION_UNAVAILABLE'});
+});
+it('calculates the funding total after subtracting existing wallet reservations',async()=>{
+ const f=fixture();f.state.balance=200000000000000000n;f.options.reservedWei=100000000000000000n;
+ await expect(prepareLaunch(f.options)).rejects.toThrow('0.21125 USDC total in this wallet (0.1 already reserved)');
+});
+it('rechecks the first executable call on real state and raises the total if its gas estimate is higher',async()=>{
+ const f=fixture();f.state.balance=111500000000000000n;
+ f.options.rpc.estimateGas=vi.fn().mockResolvedValueOnce(60000n).mockResolvedValueOnce(8000000n).mockResolvedValueOnce(100000n);
+ await expect(prepareLaunch(f.options)).rejects.toMatchObject({code:'LAUNCH_FUNDS',message:expect.stringContaining('0.1117 USDC total')});
+});
+it('reports both measured native fees and quote-token funding when the paired balance is insufficient',async()=>{
+ const f=fixture();f.options.input=parseNewLaunchInput({...fields,pairToken:'EURC',devBuyUSDC:'25'});f.state.balance=200000000000000000n;f.options.rpc.tokenBalance=async()=>0n;
+ const original=f.options.rpc.simulate!,abi=parseAbi(['function balanceOf(address) view returns(uint256)']);
+ f.options.rpc.simulate=vi.fn(async(blocks,parent)=>blocks.length===1?original(blocks,parent):blocks.map((b,i)=>({number:parent+BigInt(i)+1n,parentHash:toHex(1,{size:32}),calls:[{success:true,gasUsed:29000n,data:encodeFunctionResult({abi,functionName:'balanceOf',result:i===2?1_000_000_000_000_000_003n:0n})}]})));
+ await expect(prepareLaunch(f.options)).rejects.toMatchObject({code:'LAUNCH_FUNDS',message:expect.stringContaining('0.10075 USDC total for fees/gas and 25.0105 EURC')});
+ expect(f.options.rpc.simulate).toHaveBeenCalledTimes(2);
 });
 it('encodes and simulates atomic opening buy plus developer lock after setup',async()=>{
  const f=fixture();f.state.allowance=10n**30n;f.options.input=parseNewLaunchInput({...fields,devBuyUSDC:'100',devLock:{lockBps:10000,firstUnlockAfter:2592000,interval:0,count:1}});
@@ -111,9 +165,9 @@ it('rejects reserved tickers before checking allowances or simulating approvals'
  const names=f.call.mock.calls.map(([tx])=>decodeFunctionData({abi:[...portal9Abi,...portal9Abis.LineControl,...portal9Abis.QuoteRegistry,...approvalAbi],data:tx.data}).functionName);
  expect(names).toContain('isQuoteSymbol');expect(names).not.toContain('allowance');expect(names).not.toContain('approve');expect(names).not.toContain('launch');
 });
-it('supports measured Portal 9 deployment gas with a 20% buffer and retains both caps',async()=>{
+it('buffers measured Portal 9 funding and retains both gas caps',async()=>{
  const f=fixture();f.state.allowance=10n**30n;f.options.rpc.estimateGas=async()=>11_515_127n;
- const p=await prepareLaunch(f.options);expect(p.steps[0].gas).toBe('13818153');
+ const p=await prepareLaunch(f.options);expect(p.steps[0].gas).toBe('14393909');
  f.options.rpc.estimateGas=async()=>13_000_000n;await expect(prepareLaunch(f.options)).rejects.toMatchObject({code:'GAS_LIMIT'});
  f.options.rpc.estimateGas=async()=>11_515_127n;f.options.rpc.fees=async()=>({maxFeePerGas:40_000_000_000n,maxPriorityFeePerGas:1n});
  await expect(prepareLaunch(f.options)).rejects.toThrow('0.5 USDC');

@@ -86,7 +86,15 @@ async function advanceLaunchAttempt(owner:string,address:string,requestId:string
       if(tradeSimulationFailure(error))throw new LaunchError("SIMULATION_REVERTED","Launch transaction simulation was rejected by the contract. Review a new draft.");
       const message=error instanceof Error?error.message:"";
       if(message==="Wallet has a pending transaction.")throw new LaunchError("WALLET_BUSY",message);
-      if(message==="Not enough funds for the amount and gas.")throw new LaunchError("BALANCE",run.input.portalVersion===9?'Not enough USDC for the seed, opening buy, launch fee and gas.':message);
+      if(message==="Not enough funds for the amount and gas."){
+        if(run.input.portalVersion===9){
+          // The balance or gas quote can move between preparation and the last
+          // transaction check. Re-simulate so a real shortfall keeps its total.
+          await prepare();
+          throw new LaunchError('STALE_SIMULATION','Wallet funding or network fees changed. The launch needs a fresh check.');
+        }
+        throw new LaunchError('BALANCE',message);
+      }
       if(message==="Gas exceeds the configured policy.")throw new LaunchError("GAS_LIMIT","Launch gas exceeds the configured allowance. Review before continuing.");
       throw error;
     }

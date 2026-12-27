@@ -47,12 +47,13 @@ export function LaunchReview({ input, wallet, walletLabel, preview, expired = fa
         <div><dt>Spendable Arc USDC at check</dt><dd>{displayUsdc(formatUnits(BigInt(preview.availableWei), 18))}</dd></div>
         <div><dt>Gas allowance</dt><dd>{preview.gasWei === null ? "Pending setup simulation" : `${formatUnits(BigInt(preview.gasWei), 18)} USDC`}</dd></div>
         <div><dt>Total funding required</dt><dd>{preview.requiredWei === null ? "Pending setup simulation" : `${formatUnits(BigInt(preview.requiredWei), 18)} USDC`}</dd></div>
+        {preview.funding&&preview.funding.pairSymbol!=='USDC'&&<div><dt>Paired tokens required</dt><dd>{formatUnits(BigInt(preview.funding.requiredPairRaw),preview.funding.pairDecimals)} {preview.funding.pairSymbol}</dd></div>}
         {preview.status === "needs_setup" && preview.setupFundingWei && <div><dt>USDC needed before setup</dt><dd>{formatUnits(BigInt(preview.setupFundingWei),18)} USDC</dd></div>}
       </dl>
       <ol>{preview.steps.map((step,index) => <li key={`${step.kind}-${index}`}>
         {step.kind === "rewards" ? "Configure holder rewards" : step.kind === "approval" ? 'Approve the shown launch funding' : "Create token and pool"}
       </li>)}</ol>
-      {preview.status === "needs_setup" && <p>{preview.portal9?.fundingMode==='usdc-authorization'?'Launch terms and funding were checked. After authorization, the signed USDC funding and launch are simulated together before one transaction is sent.':'Setup calls were checked. The launch still needs simulation after setup.'}</p>}
+      {preview.status === "needs_setup" && <p>{preview.portal9?.fundingMode==='usdc-authorization'?'Launch funding was estimated through simulation. The signed funding call is checked again before submission.':preview.funding?'The full setup and launch sequence was simulated to calculate funding. Each transaction is checked again against the live wallet before submission.':'Setup calls were checked. The launch still needs simulation after setup.'}</p>}
       {preview.status === "needs_setup" && preview.setupFundingWei && <p className={styles.hint}>Includes a launch gas buffer. Only actual transaction fees are spent.</p>}
       {legacy?<><p className={styles.hint}>Predicted token address</p><code className={styles.address}>{preview.predictedToken}</code>
       <p className={styles.hint}>No token has been deployed at this predicted address by this preparation.</p></>:<p className={styles.hint}>The token address will be verified from the completed launch receipt.</p>}

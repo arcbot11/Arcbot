@@ -10,6 +10,8 @@ import {tradeSimulationFailure} from '../arc/trade-errors';
 import type {LaunchPreview,LaunchReadRpc,prepareLaunch} from './prepare';
 import type {LaunchQuote} from './quote';
 import {checkedPortal9Authorization} from './portal9-authorization';
+import {assertLaunchFunding,virtualPairBalance,type LaunchFunding} from './funding';
+import type {ArcStateOverride} from '../arc/simulation';
 
 export const PORTAL9=deployment.addresses.Portal as Address;
 // Sequential public-RPC simulations measured 11.1m deployment / 11.4m locked
@@ -137,6 +139,7 @@ export async function preparePortal9(options:Parameters<typeof prepareLaunch>[0]
  if(buy===0n&&input.devLock)throw new LaunchError('DEV_LOCK','A developer lock requires an opening buy.');
  for(const address of [token,escrow,hook])if((await rpc.code(address,head.number))?.replace(/^0x$/,''))throw new LaunchError('ALREADY_DEPLOYED','Reconcile the existing launch first.');
  const balance=await rpc.balance(identity.address,head.number),available=balance-options.reservedWei,native=portal9NativeSpend(quote,t);
+ const requiredPair=buy+BigInt(t.maxSeed),pairBalance=input.pairToken==='USDC'?balance/10n**12n:await rpc.tokenBalance(quoteAddress,identity.address,head.number);
  const [nonce,pending,fees]=await Promise.all([rpc.nonce(identity.address,false),rpc.nonce(identity.address,true),rpc.fees()]);
  if(nonce!==pending)throw new LaunchError('WALLET_BUSY','Wallet has a pending transaction.');
  if(fees.maxFeePerGas<=0n||fees.maxFeePerGas>config.maxFeePerGas||fees.maxPriorityFeePerGas<0n||fees.maxPriorityFeePerGas>fees.maxFeePerGas)throw new LaunchError('GAS_LIMIT','Launch gas price exceeds policy.');
@@ -147,26 +150,70 @@ export async function preparePortal9(options:Parameters<typeof prepareLaunch>[0]
   await checkedPortal9Authorization(rpc,head.number,input,identity.address,options.tokenSalt,hookSalt,quote,t,options.usdcAuthorization);
  }
  for(const approval of signed?[]:portal9Approvals(quote,t)){
-  if(!same(approval.address,LAUNCH_PAIRS.USDC.address)&&await rpc.tokenBalance(approval.address,identity.address,head.number)<approval.amount)throw new LaunchError('BALANCE','Not enough paired tokens for the seed and opening buy.');
   const allowance=await read9<bigint>(rpc,head.number,approval.address,approvalAbi,'allowance',[identity.address,PORTAL9]);
   if(allowance<approval.amount)steps.push({kind:'approval',call:{from:identity.address,to:approval.address,value:0n,data:encodeFunctionData({abi:approvalAbi,functionName:'approve',args:[PORTAL9,approval.amount]})},gas:null,gasWei:null});
  }
  steps.push({kind:'launch',call:{from:identity.address,to:PORTAL9,value:0n,data:encodePortal9Launch(input,identity.address,options.tokenSalt,hookSalt,quote,t,options.usdcAuthorization)},gas:null,gasWei:null});
- let gasWei=0n;
- for(const step of steps){
-  if(step.kind==='launch'&&(steps.length>1||signed&&!options.usdcAuthorization))continue;
-  let result:Hex,estimate:bigint;try{result=await rpc.call(step.call,head.number);estimate=await rpc.estimateGas(step.call,head.number);}catch(e){if(tradeSimulationFailure(e))throw new LaunchError('SIMULATION_REVERTED','Portal 9 launch simulation was rejected.');throw e;}
-  if(step.kind==='approval'&&!decodeFunctionResult({abi:approvalAbi,functionName:'approve',data:result}))throw new LaunchError('APPROVAL','Approval simulation failed.');
-  if(step.kind==='launch'&&!same(String(decodeFunctionResult({abi:portal9Abi,functionName:'launch',data:result})),token))throw new LaunchError('PREDICTION','Simulated token differs from prediction.');
-  const gas=(estimate*120n+99n)/100n;
-  if(estimate<=0n||gas>(step.kind==='launch'?PORTAL9_MAX_GAS:config.maxGas))throw new LaunchError('GAS_LIMIT','Launch gas exceeds policy.');
-  step.estimatedGas=String(estimate);step.gas=String(gas);step.gasWei=String(gas*fees.maxFeePerGas);gasWei+=BigInt(step.gasWei);
+ // New X launches use the approval route so the exact complete sequence can be
+ // simulated before acceptance, without producing any financial signature.
+ // Retain already accepted permit terms: before their signature exists, measure
+ // the equivalent deployment with a virtual approval, then re-simulate the real
+ // signed call before preparing or signing its transaction.
+ const unsignedPermit=signed&&!options.usdcAuthorization;
+ const simulationSteps=unsignedPermit?[...portal9Approvals(quote,t).map(approval=>({kind:'approval' as const,call:{from:identity.address,to:approval.address,value:0n,data:encodeFunctionData({abi:approvalAbi,functionName:'approve',args:[PORTAL9,approval.amount]})}})),{kind:'launch' as const,call:{from:identity.address,to:PORTAL9,value:0n,data:encodePortal9Launch(input,identity.address,options.tokenSalt,hookSalt,quote,{...t,fundingMode:undefined})}}]:steps;
+ const overrides:ArcStateOverride[]=[];
+ // A virtual balance permits an honest gas quote for an underfunded wallet.
+ // It is never used for affordability, authorizing or signing transactions.
+ if(balance<native+LAUNCH_TOTAL_GAS_WEI+options.reservedWei)overrides.push({address:identity.address,balance:native+LAUNCH_TOTAL_GAS_WEI+options.reservedWei});
+ if(!rpc.simulate)throw new LaunchError('SIMULATION_UNAVAILABLE','The full launch could not be simulated. Try again shortly.');
+ let measured;
+ try{
+  if(input.pairToken!=='USDC'&&pairBalance<requiredPair)overrides.push(await virtualPairBalance(rpc,head.number,head.hash,quoteAddress,identity.address,requiredPair));
+  measured=await rpc.simulate([{stateOverrides:overrides,calls:simulationSteps.map(step=>({...step.call,gas:step.kind==='launch'?PORTAL9_MAX_GAS:config.maxGas}))}],head.number);
+ }catch(error){
+  if(error instanceof LaunchError)throw error;
+  throw new LaunchError('SIMULATION_UNAVAILABLE','The full launch could not be simulated. Try again shortly.');
  }
- const setup=steps.length>1||signed&&!options.usdcAuthorization,funding=setup?LAUNCH_TOTAL_GAS_WEI:gasWei;
+ if(measured.length!==1||measured[0].parentHash.toLowerCase()!==head.hash.toLowerCase()||measured[0].number!==head.number+1n||measured[0].calls.length!==simulationSteps.length)throw new LaunchError('SIMULATION_UNAVAILABLE','The launch simulation was incomplete. Try again shortly.');
+ // Fund the measured sequence with 25% headroom. Transaction construction still
+ // performs its independent live estimate with the existing 20% gas buffer.
+ // The extra funding margin covers provider estimate tolerance and refunds.
+ const gasFor=(kind:string,estimate:bigint,percent=125n)=>{
+  const gas=(estimate*percent+99n)/100n;
+  if(estimate<=0n||gas>(kind==='launch'?PORTAL9_MAX_GAS:config.maxGas))throw new LaunchError('GAS_LIMIT','Launch gas exceeds policy.');
+  return gas;
+ };
+ let gasWei=0n;
+ for(let index=0;index<simulationSteps.length;index++){
+  const step=simulationSteps[index],result=measured[0].calls[index];
+  if(!result.success)throw new LaunchError('SIMULATION_REVERTED',step.kind==='approval'?'Launch funding approval was rejected in simulation.':'Portal 9 launch simulation was rejected.');
+  if(step.kind==='approval'&&!decodeFunctionResult({abi:approvalAbi,functionName:'approve',data:result.data}))throw new LaunchError('APPROVAL','Approval simulation failed.');
+  if(step.kind==='launch'&&!same(String(decodeFunctionResult({abi:portal9Abi,functionName:'launch',data:result.data})),token))throw new LaunchError('PREDICTION','Simulated token differs from prediction.');
+  const gas=gasFor(step.kind,result.gasUsed),cost=gas*fees.maxFeePerGas;gasWei+=cost;
+  const actual=unsignedPermit?(step.kind==='launch'?steps[0]:undefined):steps[index];
+  if(actual){actual.estimatedGas=String(result.gasUsed);actual.gas=String(gas);actual.gasWei=String(cost);}
+ }
+ const fundingDetails=():LaunchFunding=>({simulation:'sequential',gasWei:String(gasWei),requiredNativeWei:String(native+gasWei),availableNativeWei:String(available),reservedNativeWei:String(options.reservedWei),pairSymbol:input.pairToken,pairDecimals:decimals,requiredPairRaw:String(requiredPair),availablePairRaw:String(pairBalance)});
+ const assertFreshFunding=async()=>{
+  if((await rpc.block(head.number)).hash!==head.hash)throw new LaunchError('BLOCK_CHANGED','Block changed.');
+  if(options.now===undefined&&Date.now()-Number(head.timestamp)*1000>config.maxHeadAgeSeconds*1000)throw new LaunchError('STALE_SIMULATION','Network checks took too long. Prepare again.');
+ };
  if(gasWei>LAUNCH_TOTAL_GAS_WEI)throw new LaunchError('GAS_LIMIT','Launch gas exceeds 0.5 USDC.');
- if(available<native+funding)throw new LaunchError('BALANCE','Not enough USDC for the seed, opening buy, launch fee and gas.');
- if((await rpc.block(head.number)).hash!==head.hash)throw new LaunchError('BLOCK_CHANGED','Block changed.');
- if(options.now===undefined&&Date.now()-Number(head.timestamp)*1000>config.maxHeadAgeSeconds*1000)throw new LaunchError('STALE_SIMULATION','Network checks took too long. Prepare again.');
+ await assertFreshFunding();
+ assertLaunchFunding(fundingDetails());
+ // Also check the next executable transaction on unmodified chain state. The
+ // complete virtual sequence is a funding estimate, never signing evidence.
+ if(!unsignedPermit){
+  const next=steps[0];let result:Hex,estimate:bigint;
+  try{result=await rpc.call(next.call,head.number);estimate=await rpc.estimateGas(next.call,head.number);}catch(error){if(tradeSimulationFailure(error))throw new LaunchError('SIMULATION_REVERTED','The next launch transaction was rejected by the contract.');throw error;}
+  if(next.kind==='approval'&&!decodeFunctionResult({abi:approvalAbi,functionName:'approve',data:result}))throw new LaunchError('APPROVAL','Approval simulation failed.');
+  if(next.kind==='launch'&&!same(String(decodeFunctionResult({abi:portal9Abi,functionName:'launch',data:result})),token))throw new LaunchError('PREDICTION','Simulated token differs from prediction.');
+  if(estimate>BigInt(next.estimatedGas??'0')){gasWei-=BigInt(next.gasWei??'0');const liveGas=gasFor(next.kind,estimate,120n),gas=liveGas>BigInt(next.gas??'0')?liveGas:BigInt(next.gas!);next.estimatedGas=String(estimate);next.gas=String(gas);next.gasWei=String(gas*fees.maxFeePerGas);gasWei+=BigInt(next.gasWei);}
+ }
+ const setup=steps.length>1||unsignedPermit;
+ if(gasWei>LAUNCH_TOTAL_GAS_WEI)throw new LaunchError('GAS_LIMIT','Launch gas exceeds 0.5 USDC.');
+ assertLaunchFunding(fundingDetails());
+ await assertFreshFunding();
  const createdAt=options.now??Date.now();
- return {version:1,executionEnabled:false,portal:PORTAL9,creator:getAddress(identity.address),fingerprint:launchFingerprint(identity,input),tokenSalt:options.tokenSalt,hookSalt,predictedToken:token,predictedHook:hook,predictedSplitter:escrow,hookInitCodeHash:initHash,rewardConfig:zeroAddress,quote,portal9:t,block:String(head.number),blockHash:head.hash,nonce,createdAt,expiresAt:createdAt+LAUNCH_PREVIEW_MS,status:setup?'needs_setup':'simulated',steps,devBuyWei:String(native),availableWei:String(available),gasWei:setup?null:String(gasWei),requiredWei:setup?null:String(native+gasWei),...(setup?{setupFundingWei:String(native+funding)}:{}),...(options.image?{image:options.image}:{}),maxFeePerGas:String(fees.maxFeePerGas),maxPriorityFeePerGas:String(fees.maxPriorityFeePerGas)};
+ return {version:1,executionEnabled:false,portal:PORTAL9,creator:getAddress(identity.address),fingerprint:launchFingerprint(identity,input),tokenSalt:options.tokenSalt,hookSalt,predictedToken:token,predictedHook:hook,predictedSplitter:escrow,hookInitCodeHash:initHash,rewardConfig:zeroAddress,quote,portal9:t,funding:fundingDetails(),block:String(head.number),blockHash:head.hash,nonce,createdAt,expiresAt:createdAt+LAUNCH_PREVIEW_MS,status:setup?'needs_setup':'simulated',steps,devBuyWei:String(native),availableWei:String(available),gasWei:String(gasWei),requiredWei:String(native+gasWei),...(setup?{setupFundingWei:String(native+gasWei)}:{}),...(options.image?{image:options.image}:{}),maxFeePerGas:String(fees.maxFeePerGas),maxPriorityFeePerGas:String(fees.maxPriorityFeePerGas)};
 }

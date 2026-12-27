@@ -1,5 +1,6 @@
 import { createPublicClient, parseAbi, TransactionReceiptNotFoundError, type Address, type Hex } from "viem";
 import { arcTransport } from "./transport";
+import {arcSimulationParams,parseArcSimulation,type ArcSimulationBlock,type ArcSimulationResult} from './simulation';
 import { ARC_CHAIN_ID, arcChain, type ArcConfig } from "./config";
 
 export type ArcBlock = { number: bigint; hash: Hex; timestamp: bigint };
@@ -14,6 +15,7 @@ export interface ArcRpc {
   tokenBalance(token: Address, owner: Address, block: bigint): Promise<bigint>;
   call(tx: ArcCall, block: bigint): Promise<Hex>;
   estimateGas(tx: ArcCall, block: bigint): Promise<bigint>;
+  simulate?(blocks:readonly ArcSimulationBlock[],parent:bigint):Promise<ArcSimulationResult[]>;
   fees(): Promise<{ maxFeePerGas: bigint; maxPriorityFeePerGas: bigint }>;
   nonce(owner: Address, pending: boolean): Promise<number>;
   broadcast(raw: Hex): Promise<Hex>;
@@ -37,6 +39,7 @@ export function createArcRpc(config: ArcConfig, transport = arcTransport(config)
     tokenBalance: (address, owner, blockNumber) => client.readContract({ address, abi: tokenAbi, functionName: "balanceOf", args: [owner], blockNumber }),
     call: async (tx, blockNumber) => (await client.call({ ...request(tx), blockNumber })).data ?? "0x",
     estimateGas: (tx, blockNumber) => client.estimateGas({ ...request(tx), blockNumber }),
+    simulate:async(blocks,parent)=>parseArcSimulation(await client.request({method:'eth_simulateV1',params:arcSimulationParams(blocks,parent)} as never),blocks,parent),
     fees: () => client.estimateFeesPerGas({ type: "eip1559" }),
     nonce: (address, pending) => client.getTransactionCount({ address, blockTag: pending ? "pending" : "latest" }),
     broadcast: (serializedTransaction) => client.sendRawTransaction({ serializedTransaction }),

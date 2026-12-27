@@ -10,7 +10,7 @@ export const PORTAL8_MAX_GAS = 12_000_000n;
 export const LAUNCH_TOTAL_GAS_WEI = 500_000_000_000_000_000n;
 export const LAUNCH_AUTHORIZATION_MS = 30 * 60_000;
 export function retryableLaunchError(error: LaunchError) {
-  return ["WALLET_BUSY", "IMAGE_UNAVAILABLE", "METADATA_UNAVAILABLE", "BLOCK_CHANGED", "STALE_SIMULATION", "MINING_LIMIT"].includes(error.code);
+  return ["WALLET_BUSY", "IMAGE_UNAVAILABLE", "METADATA_UNAVAILABLE", "BLOCK_CHANGED", "STALE_SIMULATION", "MINING_LIMIT", "SIMULATION_UNAVAILABLE"].includes(error.code);
 }
 export const LAUNCH_TAX_BPS = 100 as const;
 export const LAUNCH_MIN_DEV_BUY_USDC = "4.50";
