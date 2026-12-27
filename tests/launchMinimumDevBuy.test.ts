@@ -23,8 +23,11 @@ it('keeps legacy zero-buy terms and fingerprints recoverable', () => {
   expect(input.devBuyUSDC).toBe('0');
   expect(launchFingerprint({ owner: '123', address: '0x1111111111111111111111111111111111111111' }, input)).toMatch(/^0x[0-9a-f]{64}$/);
 });
-it('explains both fee funding and the minimum buy', () => {
-  expect(launchUserMessage(new LaunchError('BALANCE', 'Not enough funds for the amount and gas.'))).toContain('Not enough gas for fees and minimum 4.50 USDC dev buy');
+it('explains launch funding without implying an opening buy is required', () => {
+  const message = launchUserMessage(new LaunchError('BALANCE', 'Not enough funds for the amount and gas.'));
+  expect(message).toContain('launch funding and gas');
+  expect(message).toContain('any opening buy');
+  expect(message).not.toMatch(/minimum|4\.50/);
 });
 it.each(['no dev buy','without an initial buy','zero developer buy'])('accepts an explicit zero-buy instruction: %s', wording=>{
  expect(launchInputFromXCommand(command,'Launch Cat CAT; '+wording,fields.imageURI).devBuyUSDC).toBe('0');

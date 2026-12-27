@@ -14,7 +14,7 @@ export function retryableLaunchError(error: LaunchError) {
 }
 export const LAUNCH_TAX_BPS = 100 as const;
 export const LAUNCH_MIN_DEV_BUY_USDC = "4.50";
-export const LAUNCH_FUNDING_MESSAGE = "Not enough gas for fees and minimum 4.50 USDC dev buy. Add enough USDC for your full dev buy plus fees.";
+export const LAUNCH_FUNDING_MESSAGE = "Not enough USDC for launch funding and gas. Add enough for any opening buy, required launch costs and fees.";
 export const LAUNCH_DIVIDEND_MINIMUM_TOKENS = "100000" as const;
 export const LAUNCH_PREVIEW_MS = 30_000;
 export const LAUNCH_DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
