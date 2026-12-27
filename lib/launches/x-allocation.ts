@@ -1,6 +1,6 @@
 import { parseAllocation, type Allocation } from "./allocation";
 import { LaunchError } from "./policy";
-import {launchOperativeText} from './x-source';
+import {launchOperativeText,maskLaunchSpan} from './x-source';
 import {withoutLaunchFundingSettings} from './x-dev-lock';
 
 /** Locate an allocation in the original post, never in model-generated text. */
@@ -21,7 +21,7 @@ export function launchAllocationFromXText(text: string, onSpan?: (start:number,e
   let spanEnd: number | undefined;
   if (start !== undefined) {
     const remainder = source.slice(start);
-    const end = remainder.search(/\b(?:description|desc|website|site|twitter|telegram|ticker|symbol|name|image|logo|pair(?:ed|ing)?|quote\s+(?:asset|token)|(?:(?:no|zero|without(?:\s+an?)?)\s+)?(?:dev(?:eloper)?|initial|opening)\s*(?:buy|purchase))\b|\bx\s+@|\b(?:buy|purchase)\s+\$|@TheArgosBot\b/i);
+    const end = remainder.search(/\b(?:description|desc|website|site|twitter|telegram|ticker|symbol|name|image|logo|pair(?:ed|ing)?|quote\s+(?:asset|token)|(?:(?:no|zero|without(?:\s+an?)?)\s+)?(?:dev(?:eloper)?|initial|opening)\s*(?:buy|purchase))\b|\bx\s+@|\b(?:buy|purchase)\s+(?:\$|(?:\d[\d,]*(?:\.\d+)?|\.\d+)\s+USDC\b)|@TheArgosBot\b/i);
     // Never silently assign a discarded allocation clause to the creator.
     // Field-interleaved instructions need an explicit, contiguous allocation.
     if (end >= 0 && /\b(?:creator|holders?|dividends?|burn|buyback|liquidity|remainder|half|quarter|percent|evenly|equally)\b|\d\s*%/i.test(remainder.slice(end)))
@@ -33,13 +33,17 @@ export function launchAllocationFromXText(text: string, onSpan?: (start:number,e
     throw new LaunchError("ALLOCATION", "Specify the allocation: creator, buyback and burn, dividends, or liquidity.");
   }
   const { remainderToCreatorBps, ...allocation } = parseAllocation(allocationText);
-  if(start!==undefined&&spanEnd!==undefined)onSpan?.(markers[0]?.index??start,spanEnd);
+  if(start!==undefined&&spanEnd!==undefined){
+    const spanStart=markers[0]?.index??start;
+    const connector=/\b(?:and|with)\s*$/i.exec(source.slice(0,spanStart));
+    onSpan?.(connector?.index??spanStart,spanEnd);
+  }
   void remainderToCreatorBps;
   return allocation;
 }
 /** Remove only an allocation that passed the same parser used for execution. */
 export function withoutLaunchAllocation(text:string):string {
   let result=text;
-  launchAllocationFromXText(text,(start,end)=>{result=text.slice(0,start)+" ".repeat(end-start)+text.slice(end);});
+  launchAllocationFromXText(text,(start,end)=>{result=maskLaunchSpan(text,start,end);});
   return result;
 }

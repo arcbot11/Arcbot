@@ -1,6 +1,6 @@
 import {getAddress,parseUnits,zeroAddress,type Address} from 'viem';
 import {LaunchError} from './policy';
-import {launchOperativeText,maskLaunchSpan} from './x-source';
+import {launchOperativeText,withoutLaunchIdentifiers,maskLaunchSpan} from './x-source';
 export const LAUNCH_SETTINGS_ERROR='Use one explicit launch purchase and vesting schedule; percentage buys require a maximum dollar spend.';
 const amount='(?:[0-9][0-9,]*(?:\\.[0-9]{1,6})?|\\.[0-9]{1,6})';
 const duration='(\\d+)\\s+(days?|weeks?|months?|years?)';
@@ -15,7 +15,7 @@ const bps=(value:string,max=10000)=>{const n=Number(parseUnits(value,2));if(!Num
 export type LaunchFunding={amount:string;supplyBuyBps?:number;devLock?:{lockBps:number;firstUnlockAfter:number;interval:number;count:number};index:number;end:number};
 /** Financial clauses are grounded in source spans, never model fields. */
 export function launchAdvancedFunding(text:string):LaunchFunding|null{
- const source=launchOperativeText(text);
+ const source=withoutLaunchIdentifiers(text);
  const pct=new RegExp('\\bbuy\\s+'+percent+'\\s+of\\s+(?:the\\s+)?supply\\s+(?:max(?:imum)?|up\\s+to)\\s+\\$('+amount+')(?![\\w.,])','i').exec(source);
  const money=new RegExp('\\bbuy\\s+(?:\\$('+amount+')|('+amount+')\\s+USDC)\\s+and\\s+(?:lock|vest)\\b','i').exec(source);
  if(!pct&&!money){

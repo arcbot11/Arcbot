@@ -1,12 +1,12 @@
 import {LaunchError} from './policy';
-import {launchOperativeText,maskLaunchSpan} from './x-source';
+import {launchOperativeText,withoutLaunchIdentifiers,maskLaunchSpan,maskLaunchClause} from './x-source';
 import {launchAdvancedFunding,launchSnipeSettings,launchMoney} from './x-settings';
 const amount='(?:[0-9][0-9,]*(?:\\.[0-9]{1,6})?|\\.[0-9]{1,6})';
 /** Only direct operative text can authorize a purchase or an irreversible lock. */
 export function launchBuyAndLock(text:string){
  const advanced=launchAdvancedFunding(launchSnipeSettings(text).source);
  if(advanced)return advanced.devLock?{...advanced,devLock:advanced.devLock}:null;
- const source=launchOperativeText(text);
+ const source=withoutLaunchIdentifiers(text);
  const markers=[...source.matchAll(/\bbuy\s+and\s+lock\b/gi)];
  if(!markers.length){if(/\block\s+(?:for|all|it|them|these|the\b|my\b|forever|permanent|\$|\d)|\b(?:vesting|vest)\b/i.test(source))throw new LaunchError('DEV_LOCK','Use “buy and lock $100 for 30 days” to lock your launch purchase.');return null;}
  if(markers.length!==1||/\b(?:not|never|dont|don't|without|instead|unless|if)\b/i.test(source.slice(Math.max(0,markers[0].index!-35),markers[0].index!)))throw new LaunchError('DEV_LOCK','State one explicit buy-and-lock instruction.');
@@ -38,6 +38,6 @@ export function withoutLaunchFundingSettings(text:string){
  launchTaxesFromX(text);
  const prefix=lock?/\b(?:dev(?:eloper)?|initial|opening)\s+$/i.exec(source.slice(0,lock.index)):null;
  let result=lock?maskLaunchSpan(text,prefix?.index??lock.index,lock.end):text;
- for(const rate of source.matchAll(/\b(?:buy|sell)\s+tax\s*(?::|=|is)?\s*\d+(?:\.\d{1,2})?\s*%/gi))result=maskLaunchSpan(result,rate.index!,rate.index!+rate[0].length);
+ for(const rate of source.matchAll(/\b(?:buy|sell)\s+tax\s*(?::|=|is)?\s*\d+(?:\.\d{1,2})?\s*%/gi))result=maskLaunchClause(result,rate.index!,rate.index!+rate[0].length);
  return result;
 }

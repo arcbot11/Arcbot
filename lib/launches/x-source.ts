@@ -1,7 +1,13 @@
 import {LaunchError} from './policy';
 
 export function maskLaunchSpan(text:string,start:number,end:number){
-  return text.slice(0,start)+' '.repeat(end-start)+text.slice(end);
+  return text.slice(0,start)+text.slice(start,end).replace(/[^\r\n\u0085\u2028\u2029]/g,' ')+text.slice(end);
+}
+
+/** A connector belongs to a clause only after that whole clause is validated. */
+export function maskLaunchClause(text:string,start:number,end:number){
+  const connector=/\b(?:and|with)\s*$/i.exec(text.slice(0,start));
+  return maskLaunchSpan(text,connector?.index??start,end);
 }
 
 // All launch settings use these same offsets. Quoted metadata and URLs can
@@ -22,7 +28,7 @@ export function launchText(text:string){
     const quote=quoted.find(q=>q.index===start&&!/^https?:/i.test(q[0]));
     if(quote){
       description=quote[0].slice(1,-1).trim();
-      source=maskLaunchSpan(source,label.index!,start+quote[0].length);
+      source=maskLaunchClause(source,label.index!,start+quote[0].length);
       continue;
     }
     if(/["“'‘]/.test(text[start]??''))throw new LaunchError('METADATA','Close the quoted description before adding launch settings.');
@@ -34,7 +40,7 @@ export function launchText(text:string){
     const metadata=/(?:[.,][ \t]*|[ \t]+)(?=(?:website|site|twitter|telegram|pair(?:ed|ing)?|quote\s+(?:asset|token))\b)/i.exec(tail);
     for(const boundary of [financial,metadata])if(boundary&&boundary.index<end)end=boundary.index;
     description=tail.slice(0,end).trim().replace(/[.,]+$/,'');
-    source=maskLaunchSpan(source,label.index!,start+end);
+    source=maskLaunchClause(source,label.index!,start+end);
   }
   return {source,description};
 }

@@ -2526,7 +2526,10 @@ export function expandXUrls(mention: Mention) {
       );
     text = text.replaceAll(entity.url, attachmentOnly ? "" : expanded);
   }
-  return text.replace(/\s+/g, " ").trim();
+  // Newlines delimit unquoted launch descriptions and financial fields. Keep
+  // those boundaries through storage, extraction and transaction preparation.
+  return text.replace(/\r\n?|\u0085|\u2028|\u2029/g, "\n")
+    .replace(/[^\S\n]+/g, " ").trim();
 }
 
 export const pollMentions = internalAction({
