@@ -1,0 +1,1051 @@
+{
+  "at": "2026-12-27T00:11:14.343Z",
+  "source": "https://argus.world/api/board?filter=trending&sort=marketCap&direction=desc&page=1&pageSize=100",
+  "sourceUpdatedAt": "2026-12-27T00:10:11.483Z",
+  "sourceStale": true,
+  "coverage": "First 100 tokens from the current Argus market-cap board; existing ticker mappings retained. Not an exhaustive chain scan.",
+  "block": "38474195",
+  "blockHash": "0x2f6c83815c538c8068c477b516bb17e70fe5a777b2bd73c69ca4ac8a0c38a2b9",
+  "previousCatalogCount": 486,
+  "screen": {
+    "minVolume24hUsd": 1000,
+    "minLiquidityUsd": 500,
+    "minTrades": 10,
+    "minVolumeToMarketCap": 0.01
+  },
+  "added": [
+    {
+      "chainId": 5042,
+      "address": "0x4c9b47dbd5933aa4574b2c27f82419e4dbbd0222",
+      "symbol": "ASTOCK",
+      "name": "ArcStocks",
+      "decimals": 18,
+      "marketCapUsd": 560503.472343252,
+      "snapshotAt": "2026-12-27T00:11:14.343Z",
+      "argus": true,
+      "portal": "0xb021be536808f551b31789422fd28a6c9c6e97da",
+      "poolId": "0x1bb5c22ae4560dc887164d96ebeaa756130948314ce132fee3c8d14e5b95758b"
+    },
+    {
+      "chainId": 5042,
+      "address": "0x12329f0d6e930cb6266b91e4a94a9b990e00ae2c",
+      "symbol": "UNB",
+      "name": "Unbrowse",
+      "decimals": 18,
+      "marketCapUsd": 182951.83785807,
+      "snapshotAt": "2026-12-27T00:11:14.343Z",
+      "argus": true,
+      "portal": "0xeed7559b8a6abf64427dc41cb5cc6400109c5d93",
+      "poolId": "0x55f17dac8a0d61a9c5d45518347e9a5e019a18cfa1fc96c89029045bf3f91228"
+    },
+    {
+      "chainId": 5042,
+      "address": "0x29316db42ff99f640fd4d1bb169635b6318cd430",
+      "symbol": "ARCANUS",
+      "name": "Arcanus",
+      "decimals": 18,
+      "marketCapUsd": 133216.665849041,
+      "snapshotAt": "2026-12-27T00:11:14.343Z",
+      "argus": true,
+      "portal": "0xb021be536808f551b31789422fd28a6c9c6e97da",
+      "poolId": "0xd71e15a5c45a204f5228d68165925741efa79995d2671a9e291e6e5cffcc89fc"
+    },
+    {
+      "chainId": 5042,
+      "address": "0xa3de1dda14e4b3ce2eee2f8c1e49315effc15be2",
+      "symbol": "ARCLIGHT",
+      "name": "Arclight Finance",
+      "decimals": 18,
+      "marketCapUsd": 101849.35468645001,
+      "snapshotAt": "2026-12-27T00:11:14.343Z",
+      "argus": true,
+      "portal": "0xb021be536808f551b31789422fd28a6c9c6e97da",
+      "poolId": "0xc510e54d5cee9f8512280f9d3317431aa1fbf78d1a492eac7483cb0a0749b253"
+    },
+    {
+      "chainId": 5042,
+      "address": "0x08adbf431569a1aacac2606d2adcd18f4ebf2a71",
+      "symbol": "GLITCH",
+      "name": "GLITCH",
+      "decimals": 18,
+      "marketCapUsd": 26422.846641699,
+      "snapshotAt": "2026-12-27T00:11:14.343Z",
+      "argus": true,
+      "portal": "0xb021be536808f551b31789422fd28a6c9c6e97da",
+      "poolId": "0x278eab5f794ccbaa85dd7cd275e56bf563d8d26e35fd717800f39340f9730c3a"
+    },
+    {
+      "chainId": 5042,
+      "address": "0x797abf94a828776f082c56e33e5ec432e1d27033",
+      "symbol": "ARCLOAK",
+      "name": "Arcloak",
+      "decimals": 18,
+      "marketCapUsd": 7158.884597786,
+      "snapshotAt": "2026-12-27T00:11:14.343Z",
+      "argus": true,
+      "portal": "0xeed7559b8a6abf64427dc41cb5cc6400109c5d93",
+      "poolId": "0xf4778233743aa9e65292d778be76aa98bd969f552e48f1baa0cb61130a195e07"
+    }
+  ],
+  "verifiedMarkets": [
+    {
+      "address": "0x4c9b47dbd5933aa4574b2c27f82419e4dbbd0222",
+      "rank": 2,
+      "marketCapUsd": 560503.472343252,
+      "volume24hUsd": 35279.101903,
+      "liquidityUsd": 87064.45630028177,
+      "trades": 10,
+      "pool": "0x1bb5c22ae4560dc887164d96ebeaa756130948314ce132fee3c8d14e5b95758b",
+      "portal": "0xb021be536808f551b31789422fd28a6c9c6e97da",
+      "hook": "0x66845d0EE5DEcE082746949691186A2C0f236044",
+      "poolId": "0x1bb5c22ae4560dc887164d96ebeaa756130948314ce132fee3c8d14e5b95758b",
+      "quote": "0x3600000000000000000000000000000000000000",
+      "recentTradeEvidence": [
+        {
+          "id": "0x38b8b49c1e2e3060cdb1348b7bd781f20c59295e9131210ebd6d18ae2bbee67f:2",
+          "timestamp": "2026-12-26T23:06:00.000Z"
+        },
+        {
+          "id": "0x89e4e3d086446750b25be333cefa3fe081d29f209ec387651c364b370321fdc4:1",
+          "timestamp": "2026-12-26T23:03:54.000Z"
+        },
+        {
+          "id": "0x400b2b5ba557605860274bc1f0a8bd58bae26248fb51cd9ff98eb91ec0a2a478:28",
+          "timestamp": "2026-12-26T21:31:05.000Z"
+        },
+        {
+          "id": "0xf59843a976124750f75278043bd3d01aa0f082ce47b0ca0cb88c25ac8ff4f29b:19",
+          "timestamp": "2026-12-26T21:30:57.000Z"
+        },
+        {
+          "id": "0x8c12c67db41f639ebafa161ce7f93610a42cf5a0715ed2396209b17d109affae:68",
+          "timestamp": "2026-12-26T21:28:29.000Z"
+        },
+        {
+          "id": "0x6f729932cf6958e2f19f04f0fbd77fd274fd361d19d3b59924f0be563fb49c6d:19",
+          "timestamp": "2026-12-26T21:21:41.000Z"
+        },
+        {
+          "id": "0x2be6e3ae16253a46471055a20b21808f3f391442a5ed76f99abb08f5ffdfa661:23",
+          "timestamp": "2026-12-26T21:21:37.000Z"
+        },
+        {
+          "id": "0x3157dc2e8aa12eb91b1c495fb0b214dbe3891a29cf57c947b83ed529cbb24989:20",
+          "timestamp": "2026-12-26T21:21:32.000Z"
+        },
+        {
+          "id": "0xdf9a1fb71af2d32b6344bcb2e04cab713c48add01af74ec208b25552980750f7:11",
+          "timestamp": "2026-12-26T21:21:26.000Z"
+        },
+        {
+          "id": "0x6f45bb4e030702fdd95f7e1eeb3e19d2237f8a8a7d4a05feff385385ac95f04e:9",
+          "timestamp": "2026-12-26T20:33:24.000Z"
+        }
+      ],
+      "tradeSync": {
+        "warm": true,
+        "error": null,
+        "checkedAt": "2026-12-27T00:11:21.000Z",
+        "indexedBlock": 38474150,
+        "sourceBlock": null,
+        "lagBlocks": null,
+        "indexedAt": "2026-12-27T00:10:53.000Z",
+        "lastTradeAt": null
+      }
+    },
+    {
+      "address": "0x12329f0d6e930cb6266b91e4a94a9b990e00ae2c",
+      "rank": 5,
+      "marketCapUsd": 182951.83785807,
+      "volume24hUsd": 9406.866718999998,
+      "liquidityUsd": 46430.79685485265,
+      "trades": 10,
+      "pool": "0x55f17dac8a0d61a9c5d45518347e9a5e019a18cfa1fc96c89029045bf3f91228",
+      "portal": "0xeed7559b8a6abf64427dc41cb5cc6400109c5d93",
+      "hook": "0x05e803544851e2c9aB0157360173B047EB5820CC",
+      "poolId": "0x55f17dac8a0d61a9c5d45518347e9a5e019a18cfa1fc96c89029045bf3f91228",
+      "quote": "0x3600000000000000000000000000000000000000",
+      "recentTradeEvidence": [
+        {
+          "id": "0x46af332cf93631cf3286037f1244e18b608247347e975bb5832053d9502b52ab:8",
+          "timestamp": "2026-12-27T00:11:05.000Z"
+        },
+        {
+          "id": "0x6e95393a66c3bddf4b965c5dc79cf802c7acdbbc5e1b8112f1a321976d5c16f5:4",
+          "timestamp": "2026-12-26T23:34:32.000Z"
+        },
+        {
+          "id": "0x91efc1a7fffbb755dea90e710131e3978e6712e5eebb3288d9c7a4975e9092bf:8",
+          "timestamp": "2026-12-26T23:09:58.000Z"
+        },
+        {
+          "id": "0x3fd693cf9aaa0c0ae8d807d8e94fb4956cbca71ec7619decfebcf33872a6f41a:8",
+          "timestamp": "2026-12-26T22:43:34.000Z"
+        },
+        {
+          "id": "0x5ad8e924ae60ec2473095c1f1a5269464cb81e54ecbee5f4b40ddd823a339a61:43",
+          "timestamp": "2026-12-26T22:42:37.000Z"
+        },
+        {
+          "id": "0x4f0df746e4a7dca682ee0e151964f566b2d06983d8b00ff2b5ada0bc83aff150:16",
+          "timestamp": "2026-12-26T22:42:12.000Z"
+        },
+        {
+          "id": "0x2a9a6d96db1f86d234067e5a42d2a01fe4d9d55d1ec8d5db0c65312e95b293f9:0",
+          "timestamp": "2026-12-26T22:37:50.000Z"
+        },
+        {
+          "id": "0x99c64698a007034e3138baeb8050f3553aa138369aa44e0ce16060c70fbdc04c:4",
+          "timestamp": "2026-12-26T22:36:48.000Z"
+        },
+        {
+          "id": "0x3dab0a4fe1257ee2623ce54c0e7ffc1e88c64cdb822758ec5bb1e052c93ee794:20",
+          "timestamp": "2026-12-26T22:25:29.000Z"
+        },
+        {
+          "id": "0xea026f2bdab9332ca83311cedcb99ebd19c4e63bcc59e58aef133fecae9a62e6:9",
+          "timestamp": "2026-12-26T21:43:51.000Z"
+        }
+      ],
+      "tradeSync": {
+        "warm": true,
+        "error": null,
+        "checkedAt": "2026-12-27T00:11:27.000Z",
+        "indexedBlock": 38474206,
+        "sourceBlock": null,
+        "lagBlocks": null,
+        "indexedAt": "2026-12-27T00:11:21.000Z",
+        "lastTradeAt": null
+      }
+    },
+    {
+      "address": "0x29316db42ff99f640fd4d1bb169635b6318cd430",
+      "rank": 7,
+      "marketCapUsd": 133216.665849041,
+      "volume24hUsd": 66855.33536499999,
+      "liquidityUsd": 33891.71186277475,
+      "trades": 10,
+      "pool": "0xd71e15a5c45a204f5228d68165925741efa79995d2671a9e291e6e5cffcc89fc",
+      "portal": "0xb021be536808f551b31789422fd28a6c9c6e97da",
+      "hook": "0xC0873aDA8A29Cf1Be276F69F5ED762Aef21Ea044",
+      "poolId": "0xd71e15a5c45a204f5228d68165925741efa79995d2671a9e291e6e5cffcc89fc",
+      "quote": "0x3600000000000000000000000000000000000000",
+      "recentTradeEvidence": [
+        {
+          "id": "0xf39f4acaf7b3545000a6751d764fd8f60f78f77ef276b704db2158353ec13c1b:1",
+          "timestamp": "2026-12-27T00:11:13.000Z"
+        },
+        {
+          "id": "0xa7300fccfc22c5177b3a8c6f62889bf519e5179233472452c6425254385eb62b:10",
+          "timestamp": "2026-12-27T00:09:16.000Z"
+        },
+        {
+          "id": "0xdfdbb57a7dac50aa25f00f5ad6c691ebc76674723af9fae8eaa1faefeefa4791:14",
+          "timestamp": "2026-12-27T00:07:45.000Z"
+        },
+        {
+          "id": "0x8f4b92e180b9bb7ee28969bafb735080958c907b57417c33f7725afef4d91deb:1",
+          "timestamp": "2026-12-27T00:04:23.000Z"
+        },
+        {
+          "id": "0x5d9f03f002b50f0cef7d2a8f08ba68da96d53d4458586569301cddf377dd6976:10",
+          "timestamp": "2026-12-27T00:03:15.000Z"
+        },
+        {
+          "id": "0xf31fd78b5102e990924fb28bc90fe629f3d4f0229a8f350ee67cc98ca05e6375:1",
+          "timestamp": "2026-12-27T00:03:02.000Z"
+        },
+        {
+          "id": "0x5622edc79b8d4219d51e3717d597efa51459686aaf20d5b413680eb2b6aac87f:14",
+          "timestamp": "2026-12-27T00:02:04.000Z"
+        },
+        {
+          "id": "0x58c5ba000d0c1e357f8adfffbd8a9482dafe46c5d21b248831710bb0f5eb7664:2",
+          "timestamp": "2026-12-27T00:00:19.000Z"
+        },
+        {
+          "id": "0xb8edd70eead0d8fe2dde2609b7f3d857d1aa523a3411b21a4a4b6d791bdc2d47:0",
+          "timestamp": "2026-12-26T23:53:24.000Z"
+        },
+        {
+          "id": "0x1a62338e4c3f442c00346bfd54d1b1225d39a4337b619f2887a0325da6d06246:47",
+          "timestamp": "2026-12-26T23:52:24.000Z"
+        }
+      ],
+      "tradeSync": {
+        "warm": true,
+        "error": null,
+        "checkedAt": "2026-12-27T00:11:32.000Z",
+        "indexedBlock": 38474206,
+        "sourceBlock": null,
+        "lagBlocks": null,
+        "indexedAt": "2026-12-27T00:11:21.000Z",
+        "lastTradeAt": null
+      }
+    },
+    {
+      "address": "0xa3de1dda14e4b3ce2eee2f8c1e49315effc15be2",
+      "rank": 9,
+      "marketCapUsd": 101849.35468645001,
+      "volume24hUsd": 18010.771388999994,
+      "liquidityUsd": 29320.443683760568,
+      "trades": 10,
+      "pool": "0xc510e54d5cee9f8512280f9d3317431aa1fbf78d1a492eac7483cb0a0749b253",
+      "portal": "0xb021be536808f551b31789422fd28a6c9c6e97da",
+      "hook": "0x9D1651d3d4f320de34c5f62D38F3e9596d462044",
+      "poolId": "0xc510e54d5cee9f8512280f9d3317431aa1fbf78d1a492eac7483cb0a0749b253",
+      "quote": "0x3600000000000000000000000000000000000000",
+      "recentTradeEvidence": [
+        {
+          "id": "0x47e4da86b2d762d4ded8b2ff0d2e1139942e4a67aa03dc4849383a48f4f397c1:38",
+          "timestamp": "2026-12-27T00:01:11.000Z"
+        },
+        {
+          "id": "0x4c5b2c2fdfa10849feddb5bb381d45df5367baa24c9000afbe09f85825b02ccc:12",
+          "timestamp": "2026-12-26T23:04:04.000Z"
+        },
+        {
+          "id": "0xbcf11f9c8d2ba5ad0cd9f162acd9a915621941859b80f145f2b8e8182edc251a:16",
+          "timestamp": "2026-12-26T22:49:12.000Z"
+        },
+        {
+          "id": "0x56a61c829b764e8fe4e6200387aeeb99074a1a3d1ce27c81276b9eab95e7551b:14",
+          "timestamp": "2026-12-26T22:23:11.000Z"
+        },
+        {
+          "id": "0x7fc611c344c05edd09995743011bcb05718d9758da9dd9d8705004232ef2db42:7",
+          "timestamp": "2026-12-26T22:22:54.000Z"
+        },
+        {
+          "id": "0x947b52ee104ce29a2484bbca3c0f2674f3e7cfcb2ca7690b99dd80d4d60c1ed2:11",
+          "timestamp": "2026-12-26T21:55:13.000Z"
+        },
+        {
+          "id": "0x35a00cd358105b6e1016a38f561d872454935605b0191bb68a24c464d2108307:12",
+          "timestamp": "2026-12-26T21:27:49.000Z"
+        },
+        {
+          "id": "0x457bf785cc912c267deef282d6caeb5c44e04171052df35ee09fc73a75a832b7:18",
+          "timestamp": "2026-12-26T21:27:03.000Z"
+        },
+        {
+          "id": "0x79a48545bea9263819a9f08377ca279078e9798315e74f7e03935b8f98b9a5f7:9",
+          "timestamp": "2026-12-26T21:23:31.000Z"
+        },
+        {
+          "id": "0xc50eb39f10811aeabf0fbdbdb5094a3f9ae87c9e1d660f9aafbf56609bed340b:8",
+          "timestamp": "2026-12-26T21:05:40.000Z"
+        }
+      ],
+      "tradeSync": {
+        "warm": true,
+        "error": null,
+        "checkedAt": "2026-12-27T00:11:37.000Z",
+        "indexedBlock": 38474206,
+        "sourceBlock": null,
+        "lagBlocks": null,
+        "indexedAt": "2026-12-27T00:11:21.000Z",
+        "lastTradeAt": null
+      }
+    },
+    {
+      "address": "0x08adbf431569a1aacac2606d2adcd18f4ebf2a71",
+      "rank": 17,
+      "marketCapUsd": 26422.846641699,
+      "volume24hUsd": 3272.905993,
+      "liquidityUsd": 16156.161779944403,
+      "trades": 10,
+      "pool": "0x278eab5f794ccbaa85dd7cd275e56bf563d8d26e35fd717800f39340f9730c3a",
+      "portal": "0xb021be536808f551b31789422fd28a6c9c6e97da",
+      "hook": "0x19B58A4555760558763D62f16250bb1890182044",
+      "poolId": "0x278eab5f794ccbaa85dd7cd275e56bf563d8d26e35fd717800f39340f9730c3a",
+      "quote": "0x3600000000000000000000000000000000000000",
+      "recentTradeEvidence": [
+        {
+          "id": "0x82a78fd21dea793e86940331e5b8679dd9ac015b4794fe4f5d8497c7febaa616:0",
+          "timestamp": "2026-12-26T20:28:08.000Z"
+        },
+        {
+          "id": "0x44169e267df8e17ca1ec3794ef567a4ae307d436d0479ab471aee275b872179a:2",
+          "timestamp": "2026-12-26T20:28:07.000Z"
+        },
+        {
+          "id": "0xce559cc9e802fcee43d54d69cda26fb3477240c6077de8490183a07fddbc6057:12",
+          "timestamp": "2026-12-26T20:27:55.000Z"
+        },
+        {
+          "id": "0x8e751cd808e05a18c50ed75e1f114c5651ef369c0d573378f93168d5fa9d0bb6:16",
+          "timestamp": "2026-12-26T16:52:33.000Z"
+        },
+        {
+          "id": "0x59cb12bdca8f5a3cc61c84d83b503dc19e3abe6a456ad93b07c7ca121f8bd789:10",
+          "timestamp": "2026-12-26T16:19:30.000Z"
+        },
+        {
+          "id": "0x870e7b79aea4981ffe6a3555026c2e361294e7ec5236cd0f793424725667ccbb:10",
+          "timestamp": "2026-12-26T16:17:25.000Z"
+        },
+        {
+          "id": "0x0c4b32954c977e56ba831a667fe5d489453dc5f4f37a9c832fb4b16ec5070dd3:1",
+          "timestamp": "2026-12-26T15:27:38.000Z"
+        },
+        {
+          "id": "0x2dd8ca2d113b84d102303057388527a6ae06e87cfa8d10803ffdd3ac1a7b9ee7:3",
+          "timestamp": "2026-12-26T15:27:36.000Z"
+        },
+        {
+          "id": "0xd71ea73834668af5500274c7bf3321852d869ff266695050b0f308a1c7325775:1",
+          "timestamp": "2026-12-26T15:27:36.000Z"
+        },
+        {
+          "id": "0x028423480ac0264267d93485d15bf2e8b62967930c335ca279ff71c97d3692cd:1",
+          "timestamp": "2026-12-26T15:27:31.000Z"
+        }
+      ],
+      "tradeSync": {
+        "warm": true,
+        "error": null,
+        "checkedAt": "2026-12-27T00:11:42.000Z",
+        "indexedBlock": 38474206,
+        "sourceBlock": null,
+        "lagBlocks": null,
+        "indexedAt": "2026-12-27T00:11:21.000Z",
+        "lastTradeAt": null
+      }
+    },
+    {
+      "address": "0x797abf94a828776f082c56e33e5ec432e1d27033",
+      "rank": 74,
+      "marketCapUsd": 7158.884597786,
+      "volume24hUsd": 1807.7937239999999,
+      "liquidityUsd": 5955.170373746757,
+      "trades": 10,
+      "pool": "0xf4778233743aa9e65292d778be76aa98bd969f552e48f1baa0cb61130a195e07",
+      "portal": "0xeed7559b8a6abf64427dc41cb5cc6400109c5d93",
+      "hook": "0xDa367A687C3978Aa62aEDDA38c8825Ee0a9560cc",
+      "poolId": "0xf4778233743aa9e65292d778be76aa98bd969f552e48f1baa0cb61130a195e07",
+      "quote": "0x3600000000000000000000000000000000000000",
+      "recentTradeEvidence": [
+        {
+          "id": "0x43ff574a19aa37038f5381f28bc6ea12553252d03b11a461158ef4a61b1d613e:10",
+          "timestamp": "2026-12-26T22:56:04.000Z"
+        },
+        {
+          "id": "0x3c9a6127205ae3fa59991902ebe6b1cb36e84c0f3f8501af3be835b807346816:7",
+          "timestamp": "2026-12-26T22:01:24.000Z"
+        },
+        {
+          "id": "0x45d4c2f9a1b1ccba2a452881c33376449bf7b86c89e5658b5f55ea4c5821b083:9",
+          "timestamp": "2026-12-26T21:41:26.000Z"
+        },
+        {
+          "id": "0x0f231152435855a0490ac6b8dccac34038c9d9f8fc85d356feab8cfdb3423b90:21",
+          "timestamp": "2026-12-26T21:31:27.000Z"
+        },
+        {
+          "id": "0xf59843a976124750f75278043bd3d01aa0f082ce47b0ca0cb88c25ac8ff4f29b:10",
+          "timestamp": "2026-12-26T21:30:57.000Z"
+        },
+        {
+          "id": "0x5503b6072093e91076bf6e70d9eef8becd8aa2ce7132e29330981b84f68d0154:16",
+          "timestamp": "2026-12-26T21:26:55.000Z"
+        },
+        {
+          "id": "0x09b84457a9d49d322f54bb2739250ee4604f7c8442c89f104080a1d97a9114f7:6",
+          "timestamp": "2026-12-26T19:47:56.000Z"
+        },
+        {
+          "id": "0x75736ad5372f7282a26644e45f4d47eed529776b7d6b6be55baab02e5ccb5f4f:3",
+          "timestamp": "2026-12-26T19:12:56.000Z"
+        },
+        {
+          "id": "0x9b502f1a64b474340d71c5c578c6ba08d404280e51df1156b30d8b8006f40441:1",
+          "timestamp": "2026-12-26T18:43:38.000Z"
+        },
+        {
+          "id": "0x456dbac1f69daa63ebd4bcb06fffc9777861c860491fa67f75ed7a3574448f50:4",
+          "timestamp": "2026-12-26T18:30:09.000Z"
+        }
+      ],
+      "tradeSync": {
+        "warm": true,
+        "error": null,
+        "checkedAt": "2026-12-27T00:11:47.000Z",
+        "indexedBlock": 38474206,
+        "sourceBlock": null,
+        "lagBlocks": null,
+        "indexedAt": "2026-12-27T00:11:21.000Z",
+        "lastTradeAt": null
+      }
+    }
+  ],
+  "skipped": [
+    {
+      "address": "0xece5ca8bf9220718e5727754026757512212cb3c",
+      "symbol": "ARGUS",
+      "rank": 1,
+      "reason": "already indexed"
+    },
+    {
+      "address": "0xee48ef3468a5fe2976ec62440a66069ce2f7fe21",
+      "symbol": "DIVIDEND",
+      "rank": 3,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x8e98a62a995a50eca9979bfa016f91bf36a8f9d9",
+      "symbol": "USDC",
+      "rank": 4,
+      "reason": "reserved canonical USDC ticker"
+    },
+    {
+      "address": "0x41358defd0dedc90528b3f1835715e907b686e6a",
+      "symbol": "DUKE",
+      "rank": 6,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0x66927743a8a841ca09575a4ccdcd090c761adcec",
+      "symbol": "HYCI",
+      "rank": 8,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0xe4894ec09505ab0fcf357005df4866f1d90ae489",
+      "symbol": "BABYARGUS",
+      "rank": 10,
+      "reason": "already indexed"
+    },
+    {
+      "address": "0xb969b1fb1c4ebd407fef8622947af85f3d1cff28",
+      "symbol": "SAFEMOON",
+      "rank": 11,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x333a07961b50924056b15477b409a9ae774e1ed7",
+      "symbol": "POTATO",
+      "rank": 12,
+      "reason": "already indexed"
+    },
+    {
+      "address": "0xb67f50fde86e09b5da963c4251cbd4788b151ed5",
+      "symbol": "USDC",
+      "rank": 13,
+      "reason": "excluded address"
+    },
+    {
+      "address": "0xe86688530c456e099732f953ed7aa7c583026680",
+      "symbol": "ARGOS",
+      "rank": 14,
+      "reason": "already indexed"
+    },
+    {
+      "address": "0xa39c8e2ceb2a0f9d6e9d059f5e470edfda691c15",
+      "symbol": "AI",
+      "rank": 15,
+      "reason": "already indexed"
+    },
+    {
+      "address": "0x30ac39dec8a854c5fd03aa429e3bef32a7e4c84a",
+      "symbol": "PI",
+      "rank": 16,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0xdba7621aaea99e3c931c32d77b7b5bfd4b3f6010",
+      "symbol": "FRLT",
+      "rank": 18,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x9a48c54a4b8151ffba28d9ecac1a5c08386c49c1",
+      "symbol": "ZEUS",
+      "rank": 19,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0x67b7fb9c33a8e67d5b5c1dbc028f5277c77b792b",
+      "symbol": "ARCHITECTS",
+      "rank": 20,
+      "reason": "excluded address"
+    },
+    {
+      "address": "0xd626630dc244e50272017cc55a361d096c3a9062",
+      "symbol": "PEG",
+      "rank": 21,
+      "reason": "already indexed"
+    },
+    {
+      "address": "0xce5c406fe1004cfbc3fb7a170d48f8335e3ea256",
+      "symbol": "SCOUT",
+      "rank": 22,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0xb7c934ff18730c24e6113bb4bc5a68feef16fd29",
+      "symbol": "ARCUS",
+      "rank": 23,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0x4d19bcd459fcd20e6bff27787f6abd762e6a1044",
+      "symbol": "ARCHITECTS",
+      "rank": 24,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0x4da156d40648c3521c5c7a53ef0073f54516b350",
+      "symbol": "10M",
+      "rank": 25,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x70857041fef0ced97f9e01e7ccc21889afe3f6f4",
+      "symbol": "CRA",
+      "rank": 26,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0x05789e7a5ff2852cc7fb9648a0b11d3cb132c879",
+      "symbol": "WOLF",
+      "rank": 27,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0xeb5294495134c29d40b38a51986ab98144ab8a52",
+      "symbol": "ARGEN",
+      "rank": 28,
+      "reason": "already indexed"
+    },
+    {
+      "address": "0xc87bbfbf5d15b3e1230b5d37cfd43a03d228c79e",
+      "symbol": "EYE",
+      "rank": 29,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0xb0c7cb710d76b80718070875430818d8983622b0",
+      "symbol": "ARCTRONS",
+      "rank": 30,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0x8806372e06ddd589d0b60d91bfeef215d6ff8996",
+      "symbol": "ARCADE",
+      "rank": 31,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0x3e05c9eb29409a1091d580843aa6cf347009d3bd",
+      "symbol": "BTC",
+      "rank": 32,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x5e5b61e16acb03695fe7818476b4186358ad5f5e",
+      "symbol": "HPAWS",
+      "rank": 33,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x1beaa4bef5a51807342bf0ce70c4d79e9f310eb8",
+      "symbol": "STABLE",
+      "rank": 34,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0x7fe5377e955bc69d4dcf4f0e5b95250b1b407f2f",
+      "symbol": "HAT",
+      "rank": 35,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0x29b472b116b522b5d1ad2a13326cf591772e04e8",
+      "symbol": "ARCWALLET",
+      "rank": 36,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x0884725b830109730943777ee86e999403b6febc",
+      "symbol": "SPFL",
+      "rank": 37,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x9307fd08544093e1d2e0a8de926b2bd79e303409",
+      "symbol": "SIDEKICK",
+      "rank": 38,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0xbc91dcdb840cd800c1bf0a194556505fc242aa58",
+      "symbol": "ADO",
+      "rank": 39,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0xa207a1037450280468986b80b31ebe7ff3688ca3",
+      "symbol": "CHAIREMY",
+      "rank": 40,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0x62330be9086e01ac6b4b6f41e97629a0b5db67c9",
+      "symbol": "KODAMA",
+      "rank": 41,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0xb184abc5475e7ff4aee44e07238169f32d1298dd",
+      "symbol": "ARCHITECTS",
+      "rank": 42,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0xeab3cf6a21063c2403b91d9a1c31abb71fcaf5df",
+      "symbol": "36",
+      "rank": 43,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x01da6f6a22793c6f3de731f96cfd2566be9615f1",
+      "symbol": "AOE",
+      "rank": 44,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x0d347c1f969b300208ab87dd183850bd37ea326d",
+      "symbol": "MIC",
+      "rank": 45,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x6137273ae418f44f4fd2c0f64e523fa1225978b4",
+      "symbol": "USDC",
+      "rank": 46,
+      "reason": "reserved canonical USDC ticker"
+    },
+    {
+      "address": "0x02cd509d0dcd15bf591b5957377e6d89c02a6257",
+      "symbol": "CRCL",
+      "rank": 47,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0xd5f5330d99f6a26af7ff9bba569070f61b560e5e",
+      "symbol": "SERAPH",
+      "rank": 48,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x646f2717652c76c77e1c39f6f4369c25cc60a67c",
+      "symbol": "OHNO",
+      "rank": 49,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x4851deb72933ef868f16644ecaf0aba9d5100449",
+      "symbol": "STEPHANE",
+      "rank": 50,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x610b076d483c3fa9db1430a4d2b3132e050bac54",
+      "symbol": "SHARC",
+      "rank": 51,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0x15b9077576c8cb79168e6eabc53299abbf159f59",
+      "symbol": "SEILY",
+      "rank": 52,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x24eeaddf16a2463d7a7da62f1375a79e7fb26b38",
+      "symbol": "ORIVAZA",
+      "rank": 53,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0xb47b61defd5cfc41caa3e6c0aa3a3c58165da2f4",
+      "symbol": "PEACH",
+      "rank": 54,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x99194f421a948cecd150f2454a9a30e6ed7589fb",
+      "symbol": "ARCIA",
+      "rank": 55,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x625edd99d86017bf9d986a62e11dd6eb093a33a6",
+      "symbol": "IMD",
+      "rank": 56,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x99fccdef3a92350fe1e691c64c58045a76c03a2d",
+      "symbol": "GOON",
+      "rank": 57,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0xb348ce577be53202da0674d1d914859e2723d889",
+      "symbol": "PEACH",
+      "rank": 58,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x188f559fdcbbd14fcd58f08e9554c31f77c3a051",
+      "symbol": "FLY",
+      "rank": 59,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0xe5718f298ac3b65faf7c711b56cbd72b3bb15ff7",
+      "symbol": "ARCIRCLE",
+      "rank": 60,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x57d4ed2dcdb2d34814330d280a4d7179b179b9c4",
+      "symbol": "ARGUSCAT",
+      "rank": 61,
+      "reason": "already indexed"
+    },
+    {
+      "address": "0xe05ac58d429e3a8f9f272533c19fb7f75d1fdf63",
+      "symbol": "USDUC",
+      "rank": 62,
+      "reason": "already indexed"
+    },
+    {
+      "address": "0xfd0ff824d6ccf819b4d0e9459b36e42f2aa9a4c8",
+      "symbol": "SUGRA",
+      "rank": 63,
+      "reason": "already indexed"
+    },
+    {
+      "address": "0xf1b72b46e2364356c1d8343590e4c0deefb19c3b",
+      "symbol": "WAVE",
+      "rank": 64,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x055cee57084aadaf2a1a086db3ecfe8dc605faea",
+      "symbol": "ARCH",
+      "rank": 65,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0xdac59a34aa347cacaf46332ae9ae9615c3243faa",
+      "symbol": "GIANT",
+      "rank": 66,
+      "reason": "already indexed"
+    },
+    {
+      "address": "0x5c192bd145afb849621c5e0eee3f451d73ff7d16",
+      "symbol": "CRCL",
+      "rank": 67,
+      "reason": "already indexed"
+    },
+    {
+      "address": "0xf69285fbfb809328eaa0de92024479258416864c",
+      "symbol": "SLJ",
+      "rank": 68,
+      "reason": "already indexed"
+    },
+    {
+      "address": "0x8d03c69c3e055c81d67f3430b3a4f7f16bf10426",
+      "symbol": "AI",
+      "rank": 69,
+      "reason": "excluded address"
+    },
+    {
+      "address": "0xbc3764348131fe1962f267f442a8fe30459ededd",
+      "symbol": "AKIT",
+      "rank": 70,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x09f4f85b8428a451222be6c121883ae6ecedbf1f",
+      "symbol": "AQUA",
+      "rank": 71,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0xf05583c1718034a7271187fb3ec67c1f66f2b339",
+      "symbol": "PANOPTES",
+      "rank": 72,
+      "reason": "already indexed"
+    },
+    {
+      "address": "0x2bae7f62b1819c3fe83c6dd17b19a13bcf674010",
+      "symbol": "CHIPS",
+      "rank": 73,
+      "reason": "already indexed"
+    },
+    {
+      "address": "0x1f9f98b2d7b4ddcd93654a1e20221340cf1f241e",
+      "symbol": "BAGFI",
+      "rank": 75,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x1fc29df411ec71a48a431ebbc9f585b98af910b3",
+      "symbol": "$$$",
+      "rank": 76,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0xe6602d40e86f3dd9c32d3865b2f9dc71875cef91",
+      "symbol": "PAD",
+      "rank": 77,
+      "reason": "already indexed"
+    },
+    {
+      "address": "0x5681e38cbff1d5c4461294c6cf3970aa0761d2eb",
+      "symbol": "ROUTER",
+      "rank": 78,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0xe364d9c7599c447abd6300c42d9cb645237262be",
+      "symbol": "👁️",
+      "rank": 79,
+      "reason": "already indexed"
+    },
+    {
+      "address": "0x96c133d2e98f5a74985d0be837150ce4c495eac9",
+      "symbol": "BLACKROCK",
+      "rank": 80,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x6ea3649ea06068f074fa2807d41a0b3e1294cd16",
+      "symbol": "NINJACAT",
+      "rank": 81,
+      "reason": "already indexed"
+    },
+    {
+      "address": "0x8faae5592b9acc27a79fca745c6b872adf514a5d",
+      "symbol": "MURMUR",
+      "rank": 82,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x247d016816e4ccbb2f7c4d510843c6a3b1dd8ef7",
+      "symbol": "JOAN",
+      "rank": 83,
+      "reason": "already indexed"
+    },
+    {
+      "address": "0x0bffa97f774824e9da843699aedd2835cb1b8022",
+      "symbol": "ARCASH",
+      "rank": 84,
+      "reason": "already indexed"
+    },
+    {
+      "address": "0x70771d373c38ff5433801f63192e844dc847a65d",
+      "symbol": "PAD",
+      "rank": 85,
+      "reason": "excluded address"
+    },
+    {
+      "address": "0x997caf127536de5410dc7a17a920d0a1223d866d",
+      "symbol": "barc",
+      "rank": 86,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0x12ce1f970722ca6e08364b60099b3d25c09b5434",
+      "symbol": "ARCX10",
+      "rank": 87,
+      "reason": "already indexed"
+    },
+    {
+      "address": "0x5d0db7e16f2bff88759af39df3eaecde790ba644",
+      "symbol": "ARGUSCAT",
+      "rank": 88,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0xf0a3487bdd8a2e5de4afe8d5ecef551baa3af19e",
+      "symbol": "ARCHITECTS",
+      "rank": 89,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0x941c58bef8061441219077a34ab55f8f603616f1",
+      "symbol": "VIA",
+      "rank": 90,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0xaf0b03ed45657960b635f9d037ea309b1afe5330",
+      "symbol": "ASTEROID",
+      "rank": 91,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0xa56e9de98a9748757e671bd49c01197540b6d586",
+      "symbol": "豆",
+      "rank": 92,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0xb2712610340374adcf7eb3418bbb0f43293348bf",
+      "symbol": "ROBOTMONEY",
+      "rank": 93,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0x0da0b0c9198d47bc718cc26e4fded1c3e079767b",
+      "symbol": "ARCVEIN",
+      "rank": 94,
+      "reason": "fewer than ten recent priced trades or unknown USD quote"
+    },
+    {
+      "address": "0xc1b123387dba0fe1228309e63b0e3db7a2e8604e",
+      "symbol": "ORCHARD",
+      "rank": 95,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x5928e8ce614be828a4b5aaf6d840910ac6db9525",
+      "symbol": "SUEZO",
+      "rank": 96,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x5afcaf084bc1258c710bda47bcb5799c36a1e14e",
+      "symbol": "BANCOR",
+      "rank": 97,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0xf1d6253ac1a842275a195620bdaab5f6b167c7c9",
+      "symbol": "CRS",
+      "rank": 98,
+      "reason": "below market screen or missing USD metrics"
+    },
+    {
+      "address": "0x521378ea0fb9458ee600aeff5c389bf2274aeec1",
+      "symbol": "BOA",
+      "rank": 99,
+      "reason": "existing ticker mapping preserved"
+    },
+    {
+      "address": "0x6d4d59bf535fe13990780984d6bca4dc3f804f9c",
+      "symbol": "BOA",
+      "rank": 100,
+      "reason": "existing ticker mapping preserved"
+    }
+  ],
+  "failed": [],
+  "catalogCount": 492,
+  "argusCount": 304
+}

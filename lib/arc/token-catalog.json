@@ -4876,5 +4876,77 @@
     "marketCapUsd": 6957.31305208311,
     "snapshotAt": "2026-09-28T19:31:14.127Z",
     "argus": false
+  },
+  {
+    "chainId": 5042,
+    "address": "0x4c9b47dbd5933aa4574b2c27f82419e4dbbd0222",
+    "symbol": "ASTOCK",
+    "name": "ArcStocks",
+    "decimals": 18,
+    "marketCapUsd": 560503.472343252,
+    "snapshotAt": "2026-12-27T00:11:14.343Z",
+    "argus": true,
+    "portal": "0xb021be536808f551b31789422fd28a6c9c6e97da",
+    "poolId": "0x1bb5c22ae4560dc887164d96ebeaa756130948314ce132fee3c8d14e5b95758b"
+  },
+  {
+    "chainId": 5042,
+    "address": "0x12329f0d6e930cb6266b91e4a94a9b990e00ae2c",
+    "symbol": "UNB",
+    "name": "Unbrowse",
+    "decimals": 18,
+    "marketCapUsd": 182951.83785807,
+    "snapshotAt": "2026-12-27T00:11:14.343Z",
+    "argus": true,
+    "portal": "0xeed7559b8a6abf64427dc41cb5cc6400109c5d93",
+    "poolId": "0x55f17dac8a0d61a9c5d45518347e9a5e019a18cfa1fc96c89029045bf3f91228"
+  },
+  {
+    "chainId": 5042,
+    "address": "0x29316db42ff99f640fd4d1bb169635b6318cd430",
+    "symbol": "ARCANUS",
+    "name": "Arcanus",
+    "decimals": 18,
+    "marketCapUsd": 133216.665849041,
+    "snapshotAt": "2026-12-27T00:11:14.343Z",
+    "argus": true,
+    "portal": "0xb021be536808f551b31789422fd28a6c9c6e97da",
+    "poolId": "0xd71e15a5c45a204f5228d68165925741efa79995d2671a9e291e6e5cffcc89fc"
+  },
+  {
+    "chainId": 5042,
+    "address": "0xa3de1dda14e4b3ce2eee2f8c1e49315effc15be2",
+    "symbol": "ARCLIGHT",
+    "name": "Arclight Finance",
+    "decimals": 18,
+    "marketCapUsd": 101849.35468645001,
+    "snapshotAt": "2026-12-27T00:11:14.343Z",
+    "argus": true,
+    "portal": "0xb021be536808f551b31789422fd28a6c9c6e97da",
+    "poolId": "0xc510e54d5cee9f8512280f9d3317431aa1fbf78d1a492eac7483cb0a0749b253"
+  },
+  {
+    "chainId": 5042,
+    "address": "0x08adbf431569a1aacac2606d2adcd18f4ebf2a71",
+    "symbol": "GLITCH",
+    "name": "GLITCH",
+    "decimals": 18,
+    "marketCapUsd": 26422.846641699,
+    "snapshotAt": "2026-12-27T00:11:14.343Z",
+    "argus": true,
+    "portal": "0xb021be536808f551b31789422fd28a6c9c6e97da",
+    "poolId": "0x278eab5f794ccbaa85dd7cd275e56bf563d8d26e35fd717800f39340f9730c3a"
+  },
+  {
+    "chainId": 5042,
+    "address": "0x797abf94a828776f082c56e33e5ec432e1d27033",
+    "symbol": "ARCLOAK",
+    "name": "Arcloak",
+    "decimals": 18,
+    "marketCapUsd": 7158.884597786,
+    "snapshotAt": "2026-12-27T00:11:14.343Z",
+    "argus": true,
+    "portal": "0xeed7559b8a6abf64427dc41cb5cc6400109c5d93",
+    "poolId": "0xf4778233743aa9e65292d778be76aa98bd969f552e48f1baa0cb61130a195e07"
   }
 ]

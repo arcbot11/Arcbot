@@ -6,20 +6,46 @@ import refresh from "../docs/research/argus-index-additions-2026-09-16.json";
 import latest from "../docs/research/arc-index-additions-2026-09-16-afternoon.json";
 import dynamicRefresh from "../docs/research/argus-index-additions-2026-09-23.json";
 import currentRefresh from "../docs/research/argus-index-additions-2026-09-28.json";
+import rankedRefresh from "../docs/research/argus-index-additions-2026-12-27.json";
 import excluded from "../lib/arc/excluded-catalog-addresses.json";
-import { RETIRED_TOKEN_ADDRESSES } from "../lib/token-index-exclusions";
+import { RETIRED_TOKEN_ADDRESSES, isTokenIndexExcluded } from "../lib/token-index-exclusions";
 import { seedArcTokenCatalog, refreshCatalogBatch } from "../convex/arcTokenCatalog";
 import type { MutationCtx } from "../convex/_generated/server";
 
 describe("Arc snapshot index selection", () => {
   it("keeps the refreshed unique tickers and Argus launches, with no retired addresses", () => {
-    expect(ARC_TOKEN_CATALOG).toHaveLength(currentRefresh.catalogCount);
-    expect(new Set(ARC_TOKEN_CATALOG.map(t => t.symbol.normalize("NFKC").toUpperCase())).size).toBe(currentRefresh.catalogCount);
-    expect(ARC_TOKEN_CATALOG.filter(t => t.argus)).toHaveLength(currentRefresh.argusCount);
+    expect(ARC_TOKEN_CATALOG).toHaveLength(rankedRefresh.catalogCount);
+    expect(new Set(ARC_TOKEN_CATALOG.map(t => t.symbol.normalize("NFKC").toUpperCase())).size).toBe(rankedRefresh.catalogCount);
+    expect(ARC_TOKEN_CATALOG.filter(t => t.argus)).toHaveLength(rankedRefresh.argusCount);
     for (const t of ARC_TOKEN_CATALOG) {
       expect(t.chainId).toBe(5042);
       expect(Number.isInteger(t.decimals)).toBe(true);
       expect(RETIRED_TOKEN_ADDRESSES.has(t.address)).toBe(false);
+      expect(isTokenIndexExcluded(t.address)).toBe(false);
+    }
+  });
+  it("adds current ranked tokens with pinned launch identity and recent activity evidence", () => {
+    expect(rankedRefresh.previousCatalogCount).toBe(currentRefresh.catalogCount);
+    expect(rankedRefresh.catalogCount).toBe(currentRefresh.catalogCount + rankedRefresh.added.length);
+    expect(rankedRefresh.failed).toEqual([]);
+    expect(rankedRefresh.blockHash).toMatch(/^0x[0-9a-f]{64}$/);
+    for (const token of rankedRefresh.added) {
+      expect(ARC_TOKEN_CATALOG.find(t => t.address === token.address)).toEqual(token);
+      const evidence = rankedRefresh.verifiedMarkets.find(t => t.address === token.address)!;
+      expect(evidence.portal).toBe(token.portal);
+      expect(evidence.poolId).toBe(token.poolId);
+      expect(evidence.rank).toBeLessThanOrEqual(100);
+      expect(evidence.volume24hUsd).toBeGreaterThanOrEqual(rankedRefresh.screen.minVolume24hUsd);
+      expect(evidence.liquidityUsd).toBeGreaterThanOrEqual(rankedRefresh.screen.minLiquidityUsd);
+      expect(evidence.volume24hUsd / evidence.marketCapUsd).toBeGreaterThanOrEqual(rankedRefresh.screen.minVolumeToMarketCap);
+      expect(new Set(evidence.recentTradeEvidence.map(t => t.id)).size).toBeGreaterThanOrEqual(rankedRefresh.screen.minTrades);
+      for (const trade of evidence.recentTradeEvidence) {
+        expect(Date.parse(trade.timestamp)).toBeGreaterThanOrEqual(Date.parse(rankedRefresh.at) - 86_400_000);
+      }
+    }
+    for (const skipped of rankedRefresh.skipped.filter(t => t.reason === "existing ticker mapping preserved" || t.reason === "reserved canonical USDC ticker")) {
+      expect(ARC_TOKEN_CATALOG.some(t => t.address === skipped.address)).toBe(false);
+      expect(canIndexArcToken(skipped.address, skipped.symbol)).toBe(false);
     }
   });
   it("indexes the verified dynamic family without replacing existing ticker identities", () => {
@@ -145,7 +171,7 @@ describe("Arc snapshot index selection", () => {
     } } as unknown as MutationCtx;
     expect(await seedArcTokenCatalog(ctx)).toEqual({ complete: true });
     expect(await seedArcTokenCatalog(ctx)).toEqual({ complete: true });
-    expect(tables.tokenRegistry).toHaveLength(currentRefresh.catalogCount);
+    expect(tables.tokenRegistry).toHaveLength(rankedRefresh.catalogCount);
     expect(tables.walletTokenIndex).toEqual([]);
     expect(tables.walletTransactions).toHaveLength(1);
     for (const token of tables.tokenRegistry) expect(token).toMatchObject({ chainId: 5042, active: true, pairCandidate: false, pairApproved: false });
@@ -162,7 +188,7 @@ describe("Arc snapshot index selection", () => {
       cursor = batch.nextOffset; complete = batch.complete;
     }
     expect(complete).toBe(true);
-    expect(tables.tokenRegistry).toHaveLength(currentRefresh.catalogCount);
+    expect(tables.tokenRegistry).toHaveLength(rankedRefresh.catalogCount);
     expect(tables.walletTokenIndex).toEqual([]);
     expect(tables.walletTransactions).toHaveLength(1);
   });
